@@ -3,7 +3,7 @@
 - 種類：UI要件の部分未達（寸法を測定済み）
 - 優先順位：5 / P2
 - 関連仕様：§13 日本語を読みやすく大きく表示・スマートフォン対応
-- 状態：未着手
+- 状態：実装済み・実機確認待ち
 
 ## 現象・影響
 
@@ -31,3 +31,7 @@
 ## 検証証拠
 
 [実測JSON](https://github.com/TannaiTomoya/KIKU-app/blob/main/docs/audit/2026-11-06-evidence.json) の `mobileTypography`。
+
+## 2026-11-07 の対応
+
+[修正・検証記録](../verification-2026-11-07.md)を参照。

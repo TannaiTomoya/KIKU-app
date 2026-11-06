@@ -1,4 +1,5 @@
 'use client';
+import { questionText } from '../lib/session.js';
 import { useState } from 'react';
 import {
   categories,
@@ -62,7 +63,7 @@ export default function Review({ session: s, onUpdate, onComplete, onExport, onC
                   <div className="review-question" key={i}>
                     <Field
                       id={`saved-note-${i}`}
-                      label={`${i + 1}. ${q.text}`}
+                      label={`${i + 1}. ${questionText(s, i)}`}
                       value={q.note}
                       onChange={(note) =>
                         onUpdate({

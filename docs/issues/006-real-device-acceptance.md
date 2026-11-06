@@ -3,7 +3,7 @@
 - 種類：未検証タスク（機能そのものが未実装という意味ではない）
 - 優先順位：6 / P2、操作・保存関連の修正後に実施
 - 関連仕様：§1 スマートフォン対応、§16 受け入れ条件A〜G、§17 初回実利用確認、受付職員への15分面談に使えること
-- 状態：未着手
+- 状態：実機・15分通し確認待ち
 
 ## 現状・残る確認
 
@@ -24,3 +24,7 @@
 ## 根拠
 
 [playwright.config.js](https://github.com/TannaiTomoya/KIKU-app/blob/main/playwright.config.js)、[初回検証記録](https://github.com/TannaiTomoya/KIKU-app/blob/main/docs/verification.md)。AI・認証・DB・クラウド同期を追加するIssueではない。
+
+## 2026-11-07 の対応
+
+[修正・検証記録](../verification-2026-11-07.md)を参照。

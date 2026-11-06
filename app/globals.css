@@ -2604,3 +2604,36 @@ main {
     letter-spacing: 0.02em;
   }
 }
+
+/* 面談中の読みやすさと質問移動時の固定ヘッダー回避 */
+.main-question {
+  scroll-margin-top: 90px;
+}
+@media (max-width: 700px) {
+  .question-footer,
+  .question-actions {
+    flex-wrap: wrap;
+  }
+  .question-actions {
+    width: 100%;
+  }
+  .question-actions .button,
+  .question-footer > .button,
+  .branch-options button {
+    font-size: 14px;
+    min-height: 44px;
+  }
+  .branch-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .branch-options button {
+    white-space: normal;
+  }
+}
+
+@media (max-width: 360px) {
+  .step-connector {
+    width: 16px;
+    margin: 0 6px;
+  }
+}

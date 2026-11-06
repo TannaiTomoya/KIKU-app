@@ -166,3 +166,15 @@ test('対象別の追加質問は保存・出力でき、辞退後には追加�
   assert.equal(selectTemplateProbe(refused, prompt), refused);
   assert.equal(selectTemplateProbe(s, 'テンプレートにない質問'), s);
 });
+
+test('問題なしの質問を出力し、元の質問も保持する', () => {
+  const original = createSession(prep);
+  const changed = selectBranch(original, 'noProblem');
+  const markdown = toMarkdown(changed);
+  assert.match(markdown, /最近その方法で対応した一場面/);
+  assert.ok(markdown.includes('元の質問: ' + original.questions[1].text));
+  assert.deepEqual(
+    changed.questions.map((q) => q.text),
+    original.questions.map((q) => q.text),
+  );
+});

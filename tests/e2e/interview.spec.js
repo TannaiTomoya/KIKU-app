@@ -133,7 +133,9 @@ test('入力をHTMLとして実行せず、モバイルで横にはみ出さな�
   await review(page);
   await page.getByLabel('本人の発言', { exact: true }).fill('<script>window.xss=1</script>');
   expect(await page.evaluate(() => window.xss)).toBeUndefined();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    .toBe(true);
 });
 test('3画面の表示とヘルプを確認する', async ({ page }, testInfo) => {
   const errors = [];
@@ -179,4 +181,90 @@ test('複数の面談があっても最後に開いた記録を復元する', as
     .click();
   await page.reload();
   await expect(page.getByLabel('相手の回答メモ', { exact: true })).toHaveValue('最初の面談');
+});
+
+async function blockWrites(page) {
+  await page.evaluate(() => {
+    window.originalSetItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function () {
+      throw new DOMException('test quota', 'QuotaExceededError');
+    };
+  });
+}
+test('削除の保存失敗をキャンセルしても記録を失わない', async ({ page }) => {
+  await start(page);
+  await page.getByRole('button', { name: /^面談の記録/ }).click();
+  await blockWrites(page);
+  await page.getByRole('button', { name: /の面談を削除/ }).click();
+  await page.getByRole('button', { name: '削除する', exact: true }).click();
+  await page.getByRole('button', { name: 'キャンセル', exact: true }).click();
+  await expect(page.locator('.record-row')).toHaveCount(1);
+  await page.evaluate(() => {
+    Storage.prototype.setItem = window.originalSetItem;
+  });
+  await page.getByRole('button', { name: '面談を準備', exact: true }).click();
+  await page.reload();
+  expect(
+    await page.evaluate(
+      () => JSON.parse(localStorage.getItem('kiku.interviews.v1')).sessions.length,
+    ),
+  ).toBe(1);
+});
+test('競合中も全未保存内容をコピーでき、読み込み前に破棄確認する', async ({ page, context }) => {
+  await start(page);
+  const other = await context.newPage();
+  await other.goto('/');
+  await expect(other.getByLabel('相手の回答メモ', { exact: true })).toBeVisible();
+  await blockWrites(page);
+  await page.getByLabel('相手の回答メモ', { exact: true }).fill('未保存の重要メモ');
+  await other.getByLabel('相手の回答メモ', { exact: true }).fill('別タブの正常保存');
+  await expect(page.locator('.error-banner')).toContainText('別のタブ');
+  await page.getByRole('button', { name: /^面談の記録/ }).click();
+  await page.getByRole('button', { name: '画面に保持した全内容をコピー' }).click();
+  await expect(page.getByLabel('Markdown 全文')).toContainText('未保存の重要メモ');
+  await page.getByRole('dialog').getByLabel('閉じる', { exact: true }).click();
+  await page.getByRole('button', { name: '最新データを読み込む', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('未保存内容');
+  await page.getByRole('button', { name: 'キャンセル', exact: true }).click();
+  await page.getByRole('button', { name: '画面に保持した全内容をコピー' }).click();
+  await expect(page.getByLabel('Markdown 全文')).toContainText('未保存の重要メモ');
+  expect(await other.evaluate(() => localStorage.getItem('kiku.interviews.v1'))).toContain(
+    '別タブの正常保存',
+  );
+  await other.close();
+});
+test('保存できない準備下書きもコピーで退避できる', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByLabel('面談前の仮説', { exact: true })).toBeVisible();
+  await blockWrites(page);
+  await page.getByLabel('面談前の仮説', { exact: true }).fill('未保存の準備下書き');
+  await page.getByRole('button', { name: '画面に保持した全内容をコピー' }).click();
+  await expect(page.getByLabel('Markdown 全文')).toContainText('未保存の準備下書き');
+});
+
+test('問題なしの分岐後と再読み込み後も、普段の対応を聞く', async ({ page }) => {
+  await start(page, '飲食店の方');
+  await page.getByRole('button', { name: '困っていない', exact: true }).click();
+  await expect(page.locator('.main-question')).toContainText('問題なく対応');
+  await page.getByRole('button', { name: '次の質問', exact: true }).click();
+  await expect(page.locator('.main-question')).toContainText('最近その方法');
+  await page.reload();
+  await expect(page.locator('.main-question')).toContainText('最近その方法');
+});
+test('質問移動後の見出しが見え、モバイルの主要操作を読める', async ({ page }) => {
+  await start(page);
+  await page.getByRole('button', { name: '次の質問', exact: true }).click();
+  const heading = page.locator('.main-question');
+  await expect(heading).toBeFocused();
+  await expect.poll(async () => (await heading.boundingBox()).y).toBeGreaterThanOrEqual(67);
+  await expect.poll(async () => (await heading.boundingBox()).y).toBeLessThan(400);
+  await page.setViewportSize({ width: 320, height: 700 });
+  const branch = page.getByRole('button', { name: '抽象的な回答', exact: true });
+  expect(
+    await branch.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)),
+  ).toBeGreaterThanOrEqual(14);
+  expect((await branch.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    .toBe(true);
 });

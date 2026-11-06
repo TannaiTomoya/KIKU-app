@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   categories,
   branches,
@@ -8,7 +8,7 @@ import {
   referralScript,
   referrals,
 } from '../lib/templates.js';
-import { selectBranch, selectTemplateProbe } from '../lib/session.js';
+import { questionText, selectBranch, selectTemplateProbe } from '../lib/session.js';
 import { Button, Field, Icon } from './ui.js';
 
 export default function Interview({ session: s, onUpdate, onFinish, onSave }) {
@@ -25,7 +25,17 @@ export default function Interview({ session: s, onUpdate, onFinish, onSave }) {
     Math.floor(((s.endedAt ? Date.parse(s.endedAt) : now) - Date.parse(s.startedAt)) / 1000),
   );
   const timeLabel = `${String(Math.floor(elapsed / 60)).padStart(2, '0')}:${String(elapsed % 60).padStart(2, '0')}`;
+  const questionRef = useRef(null);
+  const previousQuestion = useRef(s.currentQuestion);
+  const noProblem = questionText(s, s.currentQuestion) !== s.questions[s.currentQuestion].text;
   const q = s.questions[s.currentQuestion];
+  useEffect(() => {
+    if (previousQuestion.current !== s.currentQuestion) {
+      questionRef.current?.focus({ preventScroll: true });
+      questionRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+      previousQuestion.current = s.currentQuestion;
+    }
+  }, [s.currentQuestion]);
   const preferred = helps.find((h) => h.id === s.difficulty);
   const category = categories.find((c) => c.id === s.category);
   const sortedHelp = [preferred, ...helps.filter((h) => h.id !== preferred.id)];
@@ -142,10 +152,14 @@ export default function Interview({ session: s, onUpdate, onFinish, onSave }) {
                     <p>{introduction}</p>
                   </div>
                 )}
-                <h2 className="main-question">{q.text}</h2>
+                <h2 ref={questionRef} tabIndex={-1} className="main-question">
+                  {questionText(s, s.currentQuestion)}
+                </h2>
                 <p className="question-hint">
                   <Icon name="leaf" size={16} />
-                  {q.hint}
+                  {noProblem
+                    ? '課題の存在を前提にせず、普段の対応を聞きます。いつでも面談を終了できます。'
+                    : q.hint}
                 </p>
                 <Field
                   id="answer-note"

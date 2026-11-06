@@ -104,13 +104,17 @@ export default function Home() {
     return () => clearTimeout(timer);
   }, [notice]);
 
-  function commit(next) {
+  function commit(next, { transactional = false } = {}) {
     if (!ready || lockedRef.current) return false;
-    dataRef.current = next;
-    setData(next);
-    dirtyRef.current = true;
+    if (!transactional) {
+      dataRef.current = next;
+      setData(next);
+      dirtyRef.current = true;
+    }
     try {
       writeStore(window.localStorage, next);
+      dataRef.current = next;
+      setData(next);
       setSaveError('');
       dirtyRef.current = false;
       return true;
@@ -140,6 +144,10 @@ export default function Home() {
     setActiveId(null);
     setRecordsOnly(records);
     window.scrollTo(0, 0);
+  }
+  function recoveryMarkdown() {
+    const current = dataRef.current;
+    return `# KIKU 未保存内容の退避\n\n## 準備下書き\n\n\`\`\`json\n${JSON.stringify(current.preparation, null, 2)}\n\`\`\`\n\n${current.sessions.map(toMarkdown).join('\n\n---\n\n')}`;
   }
   function exportSession() {
     const current = dataRef.current.sessions.find((s) => s.id === activeId);
@@ -178,7 +186,7 @@ export default function Home() {
         setActiveId(null);
         setNotice('KIKU の全記録と下書きを削除しました');
       } else if (modal.type === 'deleteOne') {
-        if (!commit(deleteSession(dataRef.current, modal.id))) return;
+        if (!commit(deleteSession(dataRef.current, modal.id), { transactional: true })) return;
         setNotice('面談記録を削除しました');
       }
       setModal(null);
@@ -294,6 +302,21 @@ export default function Home() {
                 <strong>保存に関するお知らせ</strong>
                 <p>{saveError}</p>
                 <div className="error-actions">
+                  <Button
+                    variant="secondary small"
+                    onClick={() => download(recoveryMarkdown(), 'KIKU-unsaved.md')}
+                  >
+                    画面に保持した全内容を書き出す
+                  </Button>
+                  <Button
+                    variant="secondary small"
+                    onClick={() => {
+                      setCopyFallback(recoveryMarkdown());
+                      setModal({ type: 'copy' });
+                    }}
+                  >
+                    画面に保持した全内容をコピー
+                  </Button>
                   {session && (
                     <Button variant="secondary small" onClick={exportSession}>
                       現在の記録を書き出す
@@ -316,7 +339,13 @@ export default function Home() {
                       >
                         保存データを退避
                       </Button>
-                      <Button variant="secondary small" onClick={() => load()}>
+                      <Button
+                        variant="secondary small"
+                        onClick={() => {
+                          if (dirtyRef.current) setModal({ type: 'reload' });
+                          else load();
+                        }}
+                      >
                         最新データを読み込む
                       </Button>
                       {!externalChange && (
@@ -427,9 +456,11 @@ export default function Home() {
               ? 'KIKU の使い方'
               : modal.type === 'copy'
                 ? 'Markdown をコピー'
-                : modal.type === 'deleteOne'
-                  ? 'この面談記録を削除しますか？'
-                  : 'KIKU の全記録を削除しますか？'
+                : modal.type === 'reload'
+                  ? '未保存内容を破棄して読み込みますか？'
+                  : modal.type === 'deleteOne'
+                    ? 'この面談記録を削除しますか？'
+                    : 'KIKU の全記録を削除しますか？'
           }
           onClose={() => setModal(null)}
         >
@@ -457,6 +488,40 @@ export default function Home() {
               </p>
               <Button onClick={() => setModal(null)}>準備を続ける</Button>
             </div>
+          ) : modal.type === 'reload' ? (
+            <>
+              <p>
+                この画面の未保存内容は最新データに置き換わります。必要な内容を先に退避してください。
+              </p>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setCopyFallback(recoveryMarkdown());
+                  setModal({ type: 'copy' });
+                }}
+              >
+                未保存内容を表示してコピー
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => download(recoveryMarkdown(), 'KIKU-unsaved.md')}
+              >
+                未保存内容をダウンロード
+              </Button>
+              <div className="modal-actions">
+                <Button variant="secondary" onClick={() => setModal(null)}>
+                  キャンセル
+                </Button>
+                <Button
+                  onClick={() => {
+                    load();
+                    setModal(null);
+                  }}
+                >
+                  未保存内容を破棄して読み込む
+                </Button>
+              </div>
+            </>
           ) : modal.type === 'copy' ? (
             <>
               <p>クリップボードを利用できませんでした。以下の内容を選択してコピーできます。</p>
