@@ -1,4 +1,6 @@
 'use client';
+import { useState } from 'react';
+import { topics, topicFor } from '../lib/topics.js';
 import { categories, helps } from '../lib/templates.js';
 import { formatDate } from '../lib/session.js';
 import { Button, Field, Icon, SectionTitle } from './ui.js';
@@ -14,9 +16,12 @@ export default function Preparation({
   recordsOnly,
   storageReady,
 }) {
+  const [copyStatus, setCopyStatus] = useState('');
+  const [manualCopy, setManualCopy] = useState(false);
+  const topic = topicFor(p.category, p.topic);
   const update = (patch) => onChange({ ...p, ...patch });
   const selected = categories.find((c) => c.id === p.category);
-  const canStart = storageReady && p.hypothesis.trim() && p.noPitch && p.noLeading;
+  const canStart = storageReady && !!topic && p.noPitch && p.noLeading;
   return (
     <>
       <div className="page-intro">
@@ -72,16 +77,69 @@ export default function Preparation({
               <p className="subtle category-caption">{selected.description}</p>
             </section>
             <section className="form-section">
-              <SectionTitle number="02" title="確かめたい仮説を1つ" />
+              <SectionTitle number="02" title="何について知りたいですか？" />
+              <div className="choice-chips" role="group" aria-label="調査テーマ">
+                {topics.map((t) => (
+                  <button
+                    type="button"
+                    key={t.id}
+                    aria-pressed={topic?.id === t.id}
+                    className={topic?.id === t.id ? 'selected' : ''}
+                    onClick={() => {
+                      update({ topic: t.id });
+                      setCopyStatus('');
+                    }}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+              <div className="first-question-preview">
+                <p className="subtle">調査テーマ（暫定）：{topic?.label}</p>
+                <h3>最初に聞く質問</h3>
+                <p data-testid="first-question">{topic?.first}</p>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(topic.first);
+                      setCopyStatus('質問をコピーしました');
+                    } catch {
+                      setManualCopy(true);
+                      setCopyStatus('下の質問を選択してコピーしてください');
+                    }
+                  }}
+                >
+                  この質問をコピー
+                </Button>
+                <p role="status">{copyStatus}</p>
+                {manualCopy && (
+                  <textarea
+                    aria-label="最初の質問のコピー用"
+                    readOnly
+                    value={topic?.first || ''}
+                    onFocus={(e) => e.target.select()}
+                  />
+                )}
+              </div>
+              <h3>仮説（任意）</h3>
+              <button
+                type="button"
+                className="text-button"
+                aria-pressed={!p.hypothesis.trim()}
+                onClick={() => update({ hypothesis: '' })}
+              >
+                仮説がまだ分からない
+              </button>
               <Field
                 id="hypothesis"
                 label="面談前の仮説"
-                hint="正解を探すのではなく、今の考えを書いてみましょう。"
+                hint="空欄でも始められます。考えがある場合だけ、自分の言葉で書いてください。"
                 placeholder="例：受付では、親子連れに食事場所を案内するとき、営業情報の確認に時間がかかっている。"
                 value={p.hypothesis}
                 onChange={(hypothesis) => update({ hypothesis })}
                 rows={3}
-                required
               />
               <div className="inline-note">
                 <Icon name="leaf" size={15} />
@@ -248,7 +306,7 @@ export default function Preparation({
                           : '振り返り途中'}
                     </span>
                   </span>
-                  <strong>{s.originalHypothesis}</strong>
+                  <strong>{s.originalHypothesis || s.topicLabel || '仮説未定の面談'}</strong>
                   <span className="subtle">
                     {categories.find((c) => c.id === s.category).label} · {s.duration}分
                   </span>

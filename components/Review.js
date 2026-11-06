@@ -38,7 +38,10 @@ export default function Review({ session: s, onUpdate, onComplete, onExport, onC
         <div className="review-main">
           <div className="original-hypothesis">
             <span className="small-tag">面談前の仮説 · 原文を保持</span>
-            <p>{s.originalHypothesis}</p>
+            <div className="subtle">
+              調査テーマ（暫定）：{s.topicLabel || '旧記録：テーマ未設定'}
+            </div>
+            <p>{s.originalHypothesis || '未定（本人の仮説入力なし）'}</p>
             <span className="subtle">
               {categories.find((c) => c.id === s.category).label} · {s.duration}分
               {s.refused ? ' · 回答辞退により終了' : ''}

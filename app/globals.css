@@ -2640,3 +2640,22 @@ main {
     margin: 0 6px;
   }
 }
+.first-question-preview {
+  margin: 20px 0;
+  padding: 18px;
+  background: #f2f5ed;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.first-question-preview h3 {
+  font-size: 15px;
+  margin-bottom: 10px;
+}
+.first-question-preview > p:not(.subtle) {
+  font-size: 16px;
+  line-height: 1.7;
+}
+.first-question-preview textarea {
+  width: 100%;
+  font-size: 16px;
+}

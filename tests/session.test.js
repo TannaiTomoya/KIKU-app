@@ -239,3 +239,25 @@ test('質問文履歴の不正な型を保存データとして受け入れな�
   s.questions[0].answerPromptUncertain = 'yes';
   assert.equal(isSession(s), false);
 });
+
+test('全対象とテーマで仮説未定のまま開始でき、発言を生成しない', () => {
+  for (const category of ['reception', 'parent', 'restaurant'])
+    for (const topic of ['food', 'usage', 'daily']) {
+      const s = createSession({ ...prep, category, topic, hypothesis: '' });
+      assert.equal(s.originalHypothesis, '');
+      assert.equal(s.topic, topic);
+      assert.ok(s.questions.every((q) => q.note === ''));
+      assert.ok(isSession(s));
+      assert.match(toMarkdown(s), /未定（本人の仮説入力なし）/);
+    }
+  assert.throws(() => createSession({ ...prep, topic: 'invalid' }));
+  const old = createSession(prep);
+  delete old.topic;
+  delete old.topicLabel;
+  const store = { ...emptyStore(), sessions: [old] };
+  delete store.preparation.topic;
+  const storage = memoryStorage();
+  storage.setItem(STORAGE_KEY, JSON.stringify(store));
+  assert.equal(readStore(storage).error, null);
+  assert.equal(readStore(storage).data.sessions[0].originalHypothesis, prep.hypothesis);
+});

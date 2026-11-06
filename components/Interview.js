@@ -372,7 +372,7 @@ export default function Interview({ session: s, onUpdate, onFinish, onSave }) {
           )}
           <div className="hypothesis-reminder">
             <div className="eyebrow">面談前の仮説</div>
-            <p>{s.originalHypothesis}</p>
+            <p>{s.originalHypothesis || '未定（本人の仮説入力なし）'}</p>
             <span>
               確かめるための出発点。
               <br />

@@ -287,3 +287,31 @@ test('回答後の分岐変更でも質問文を保持し、名前付きダイ�
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
+
+test('自由記述なしでテーマを選び、仮説未定の面談を保存・復元する', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: '予約・利用方法', exact: true }).click();
+  const first = await page.getByTestId('first-question').textContent();
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: async () => {
+          throw new Error('blocked');
+        },
+      },
+    }),
+  );
+  await page.getByRole('button', { name: 'この質問をコピー', exact: true }).click();
+  await expect(page.getByLabel('最初の質問のコピー用')).toHaveValue(first);
+  await page.getByRole('button', { name: '仮説がまだ分からない', exact: true }).click();
+  await page.getByLabel('解決策を売り込まず').check();
+  await page.getByLabel('回答を誘導せず').check();
+  await page.getByRole('button', { name: '面談をはじめる', exact: true }).click();
+  await expect(page.locator('.main-question')).toHaveText(first);
+  await page.reload();
+  await expect(page.locator('.main-question')).toHaveText(first);
+  await review(page);
+  await expect(page.locator('.original-hypothesis')).toContainText('未定（本人の仮説入力なし）');
+  await expect(page.locator('.original-hypothesis')).toContainText('予約・利用方法');
+});
