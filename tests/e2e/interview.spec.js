@@ -15,6 +15,7 @@ async function start(page, category = '受付職員') {
 async function review(page) {
   await page.getByRole('button', { name: '面談を終了して振り返る' }).click();
   await expect(page.getByRole('heading', { name: '聞けたことを、次の発見へ。' })).toBeVisible();
+  await page.getByText('詳しく整理する（任意）', { exact: true }).click();
 }
 
 test('A/F/G：困っていない→反証記録、再読み込み、元の仮説を残して更新', async ({ page }) => {
@@ -40,8 +41,9 @@ test('A/F/G：困っていない→反証記録、再読み込み、元の仮説
   await page.getByRole('button', { name: '仮説と矛盾する証拠', exact: true }).click();
   await page.getByLabel('仮説と矛盾する証拠', { exact: true }).fill('問題なく案内できている');
   await page.getByLabel('更新後の仮説').fill('受付側の課題は確認できなかった');
-  await page.getByLabel('次の面談で確かめる質問を1つ').fill('保護者はどう店を探したか？');
+  await page.getByLabel('次に聞く一問').fill('保護者はどう店を探したか？');
   await page.reload();
+  await page.getByText('詳しく整理する（任意）', { exact: true }).click();
   await expect(page.getByLabel('更新後の仮説')).toHaveValue('受付側の課題は確認できなかった');
   await expect(page.locator('.original-hypothesis p')).toHaveText(hypothesis);
   const downloadPromise = page.waitForEvent('download');
@@ -68,6 +70,7 @@ test('B/E：保護者の出来事と紹介の約束を未完了のまま記録',
   await page.getByLabel('かかった時間・支出').fill('20分、追加支出なし');
   await page.getByLabel('最終的な結果').fill('別の店で食べられた');
   await page.reload();
+  await page.getByText('詳しく整理する（任意）', { exact: true }).click();
   await expect(page.getByLabel('紹介の状態')).toHaveValue('promised');
   await expect(page.getByLabel('かかった時間・支出')).toHaveValue('20分、追加支出なし');
   await expect(page.getByLabel('最終的な結果')).toHaveValue('別の店で食べられた');
@@ -99,6 +102,7 @@ test('D：回答辞退で質問を止め、途中のメモを保持', async ({ p
   await page.reload();
   await expect(page.getByRole('heading', { name: 'ここで、面談を終えましょう。' })).toBeVisible();
   await page.getByRole('button', { name: 'メモを保存して振り返りへ' }).click();
+  await page.getByText('詳しく整理する（任意）', { exact: true }).click();
   await page.getByRole('button', { name: '面談中の回答メモを確認・補足する' }).click();
   await expect(page.locator('#saved-note-0')).toHaveValue('途中までのメモ');
 });
@@ -362,4 +366,24 @@ test('問題なしの案内だけで長文なしに面談を完了できる', as
   await expect(page.locator('.main-question')).toContainText('最終的に');
   await page.getByRole('button', { name: '保留・保存して振り返る', exact: true }).click();
   await expect(page.getByRole('heading', { name: '聞けたことを、次の発見へ。' })).toBeVisible();
+});
+
+test('振り返り初期3項目だけで完了し、詳細は折りたたんでも保持する', async ({ page }) => {
+  await start(page);
+  await page.getByRole('button', { name: '面談を終了して振り返る' }).click();
+  await expect(page.locator('textarea:visible')).toHaveCount(3);
+  await expect(page.getByLabel('分かった事実', { exact: true })).toHaveValue('');
+  await page.getByLabel('分かった事実', { exact: true }).fill('案内方法を確認した');
+  await page.getByText('詳しく整理する（任意）', { exact: true }).click();
+  await page.getByLabel('かかった時間・支出').fill('20分');
+  await page.getByText('詳しく整理する（任意）', { exact: true }).click();
+  await expect(page.locator('textarea:visible')).toHaveCount(3);
+  await page.reload();
+  await expect(page.getByLabel('分かった事実', { exact: true })).toHaveValue('案内方法を確認した');
+  await expect(page.locator('textarea:visible')).toHaveCount(3);
+  await page.getByText('詳しく整理する（任意）', { exact: true }).click();
+  await expect(page.getByLabel('かかった時間・支出')).toHaveValue('20分');
+  await page.getByText('詳しく整理する（任意）', { exact: true }).click();
+  await page.getByRole('button', { name: '振り返りを保存して完了' }).click();
+  await expect(page.locator('.status-pill')).toHaveText('振り返り済み');
 });

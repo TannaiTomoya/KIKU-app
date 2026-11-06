@@ -1,5 +1,7 @@
 # KIKU UX改善の優先順位（2026-11-07）
 
+最新：#15の振り返り3項目化を実装。[検証記録](simple-review-verification.md)。次は#16の初回練習モード。
+
 最新：#13の回答別質問案内を実装・公開。[検証記録](guided-flow-verification.md)。P0の#9/#12/#14/#13は対応済み。次はP1の#15。
 
 最新：#14の5択分類を実装・公開。単体19件・E2E108件・ビルド成功。[検証記録](answer-state-verification.md)。次のP0は#13。

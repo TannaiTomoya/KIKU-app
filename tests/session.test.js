@@ -288,3 +288,30 @@ test('回答状態5択は本人発言を生成せず、分類履歴を別保存�
   next.questions[0].answerState = 'invalid';
   assert.equal(isSession(next), false);
 });
+
+test('簡易振り返りは旧詳細を保持し、旧記録に事実を推測で補わない', () => {
+  const s = createSession(prep);
+  delete s.review.facts;
+  s.review.quote = '以前の本人発言';
+  s.review.timeCost = '20分';
+  s.review.contradiction = '反証';
+  const storage = memoryStorage();
+  writeStore(storage, { ...emptyStore(), sessions: [s] });
+  const old = readStore(storage).data.sessions[0];
+  assert.ok(isSession(old));
+  assert.equal(old.review.facts, undefined);
+  const next = updateStoredSession(
+    { ...emptyStore(), sessions: [old] },
+    {
+      ...old,
+      review: { ...old.review, facts: '確認した事実', unknown: '未確認', nextQuestion: '次の一問' },
+    },
+  ).sessions[0];
+  assert.equal(next.review.quote, '以前の本人発言');
+  assert.equal(next.review.timeCost, '20分');
+  assert.equal(next.review.contradiction, '反証');
+  for (const value of ['確認した事実', '未確認', '次の一問', '以前の本人発言', '20分', '反証'])
+    assert.ok(toMarkdown(next).includes(value));
+  const invalid = { ...s, review: { ...s.review, facts: 42 } };
+  assert.equal(isSession(invalid), false);
+});
