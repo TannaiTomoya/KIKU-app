@@ -1,5 +1,7 @@
 # KIKU UX改善の優先順位（2026-11-07）
 
+最新：#13の回答別質問案内を実装・公開。[検証記録](guided-flow-verification.md)。P0の#9/#12/#14/#13は対応済み。次はP1の#15。
+
 最新：#14の5択分類を実装・公開。単体19件・E2E108件・ビルド成功。[検証記録](answer-state-verification.md)。次のP0は#13。
 
 最新：#12を実装。単体18件・E2E102件・ビルド成功。[検証記録](selection-preparation-verification.md)。次のP0は#14。

@@ -9,6 +9,7 @@ async function start(page, category = '受付職員') {
   await page.getByLabel('回答を誘導せず').check();
   await page.getByRole('button', { name: '面談をはじめる' }).click();
   await expect(page.locator('.main-question')).toBeVisible();
+  await page.getByText('詳しく聞く（全7問）', { exact: true }).click();
   await page.getByText('詳しい質問支援（従来の7分岐）', { exact: true }).click();
 }
 async function review(page) {
@@ -344,4 +345,21 @@ test('回答状態5択で分類し、発言空欄のまま復元・辞退でき�
   await expect(choices).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'ここで、面談を終えましょう。' })).toBeVisible();
+});
+
+test('問題なしの案内だけで長文なしに面談を完了できる', async ({ page }) => {
+  await start(page);
+  await page.getByText('詳しく聞く（全7問）', { exact: true }).click();
+  await page
+    .getByRole('group', { name: '聞き手による回答状態の分類' })
+    .getByRole('button', { name: '特に困っていない', exact: true })
+    .click();
+  await page.getByRole('button', { name: 'おすすめの質問へ', exact: true }).click();
+  await expect(page.locator('.main-question')).toContainText('問題なく対応');
+  await page.reload();
+  await expect(page.locator('.main-question')).toContainText('問題なく対応');
+  await page.getByRole('button', { name: 'おすすめの質問へ', exact: true }).click();
+  await expect(page.locator('.main-question')).toContainText('最終的に');
+  await page.getByRole('button', { name: '保留・保存して振り返る', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '聞けたことを、次の発見へ。' })).toBeVisible();
 });

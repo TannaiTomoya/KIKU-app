@@ -17,6 +17,7 @@ import {
   legacyQuestionNotice,
 } from '../lib/session.js';
 import { answerStates } from '../lib/answer-states.js';
+import { nextInterviewStep, advanceInterview } from '../lib/interview-flow.js';
 import { Button, Field, Icon } from './ui.js';
 
 export default function Interview({ session: s, onUpdate, onFinish, onSave }) {
@@ -37,6 +38,7 @@ export default function Interview({ session: s, onUpdate, onFinish, onSave }) {
   const previousQuestion = useRef(s.currentQuestion);
   const noProblem = questionText(s, s.currentQuestion) !== s.questions[s.currentQuestion].text;
   const q = s.questions[s.currentQuestion];
+  const recommendation = nextInterviewStep(s);
   useEffect(() => {
     if (previousQuestion.current !== s.currentQuestion) {
       questionRef.current?.focus({ preventScroll: true });
@@ -55,6 +57,11 @@ export default function Interview({ session: s, onUpdate, onFinish, onSave }) {
       ),
     });
   function navigate(state) {
+    if (state === 'done' && recommendation) {
+      if (recommendation.end) onFinish();
+      else onUpdate(advanceInterview(s));
+      return;
+    }
     const questions = s.questions.map((item, i) =>
       i === s.currentQuestion ? { ...item, state } : item,
     );
@@ -111,22 +118,25 @@ export default function Interview({ session: s, onUpdate, onFinish, onSave }) {
               )}
             </div>
           )}
-          <div className="question-nav">
-            {s.questions.map((item, i) => (
-              <button
-                disabled={s.refused}
-                key={i}
-                className={`${i === s.currentQuestion ? 'active' : ''} ${item.state}`}
-                onClick={() => onUpdate({ ...s, currentQuestion: i })}
-                aria-label={`質問${i + 1} ${item.label} ${item.state === 'later' ? '後で聞く' : ''}`}
-                aria-current={i === s.currentQuestion ? 'step' : undefined}
-              >
-                <span>{item.state === 'done' ? <Icon name="check" size={14} /> : i + 1}</span>
-                <small>{item.label}</small>
-                {item.state === 'later' && <i aria-hidden="true" />}
-              </button>
-            ))}
-          </div>
+          <details className="question-details">
+            <summary>詳しく聞く（全7問）</summary>
+            <div className="question-nav">
+              {s.questions.map((item, i) => (
+                <button
+                  disabled={s.refused}
+                  key={i}
+                  className={`${i === s.currentQuestion ? 'active' : ''} ${item.state}`}
+                  onClick={() => onUpdate({ ...s, currentQuestion: i })}
+                  aria-label={`質問${i + 1} ${item.label} ${item.state === 'later' ? '後で聞く' : ''}`}
+                  aria-current={i === s.currentQuestion ? 'step' : undefined}
+                >
+                  <span>{item.state === 'done' ? <Icon name="check" size={14} /> : i + 1}</span>
+                  <small>{item.label}</small>
+                  {item.state === 'later' && <i aria-hidden="true" />}
+                </button>
+              ))}
+            </div>
+          </details>
           {s.refused ? (
             <div className="card refusal-card">
               <span className="large-icon">
@@ -246,6 +256,28 @@ export default function Interview({ session: s, onUpdate, onFinish, onSave }) {
                   <p role="status">
                     確認できなかった内容は保留にできます。無理に質問せず、次へ進むか面談を終了できます。
                   </p>
+                )}
+                {recommendation && (
+                  <div className="follow-up guided-next" role="status">
+                    <h3>{recommendation.end ? 'ここで整理して終えられます' : '次に聞く一問'}</h3>
+                    <p>
+                      {recommendation.end
+                        ? '全問を聞く必要はありません。分からないことは保留のまま残せます。'
+                        : recommendation.prompt}
+                    </p>
+                    <Button
+                      onClick={() =>
+                        recommendation.end ? onFinish() : onUpdate(advanceInterview(s))
+                      }
+                    >
+                      {recommendation.end ? '保留・保存して振り返る' : 'おすすめの質問へ'}
+                    </Button>
+                    {!recommendation.end && (
+                      <Button variant="text" onClick={onFinish}>
+                        これ以上聞かずに振り返る
+                      </Button>
+                    )}
+                  </div>
                 )}
                 <details className="detailed-question-support">
                   <summary>詳しい質問支援（従来の7分岐）</summary>
