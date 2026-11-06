@@ -1,0 +1,168 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  STORAGE_KEY,
+  clearStore,
+  createSession,
+  defaultPreparation,
+  deleteSession,
+  emptyStore,
+  goToReview,
+  isSession,
+  readStore,
+  selectBranch,
+  selectTemplateProbe,
+  toMarkdown,
+  updateStoredSession,
+  writeStore,
+} from '../lib/session.js';
+const prep = {
+  ...defaultPreparation,
+  hypothesis: '受付では営業情報の確認に時間がかかっている',
+  noPitch: true,
+  noLeading: true,
+};
+const memoryStorage = () => {
+  const map = new Map();
+  return {
+    getItem: (key) => map.get(key) ?? null,
+    setItem: (key, value) => map.set(key, value),
+    removeItem: (key) => map.delete(key),
+  };
+};
+
+test('3対象はそれぞれの初期質問と7つの非必須質問を持つ', () => {
+  for (const category of ['reception', 'parent', 'restaurant']) {
+    const s = createSession({ ...prep, category });
+    assert.equal(s.questions.length, 7);
+    assert.ok(isSession(s));
+    assert.equal(s.questions[0].note, '');
+  }
+  assert.throws(() => createSession({ ...prep, noLeading: false }));
+});
+test('A：困っていない回答は対応方法へ分岐し、反証として保存できる', () => {
+  let s = selectBranch(createSession(prep), 'noProblem');
+  assert.match(s.questions[0].followUps[0].prompt, /問題なく対応/);
+  s = goToReview({
+    ...s,
+    classification: 'contradiction',
+    review: { ...s.review, contradiction: '営業情報の確認は必要なく、問題なく案内できていた' },
+  });
+  assert.match(toMarkdown(s), /営業情報の確認は必要なく/);
+  assert.equal(s.classification, 'contradiction');
+});
+test('B：保護者の日時・行動・時間・結果を区別して保存する', () => {
+  const s = createSession({ ...prep, category: 'parent' });
+  s.review = {
+    ...s.review,
+    event: '先週の日曜、店が休み',
+    action: '別の店を探した',
+    timeCost: '20分、追加支出なし',
+    result: '別の店で食べた',
+  };
+  const markdown = toMarkdown(s);
+  for (const value of Object.values(s.review).filter(Boolean)) assert.ok(markdown.includes(value));
+});
+test('C：飲食店の問題なしを判断保留のまま終了できる', () => {
+  const s = goToReview(
+    selectBranch(createSession({ ...prep, category: 'restaurant' }), 'noProblem'),
+  );
+  assert.equal(s.classification, 'pending');
+  assert.equal(s.phase, 'review');
+  assert.match(toMarkdown(s), /判断保留/);
+});
+test('D：回答辞退で追加質問を停止し、それまでのメモを失わない', () => {
+  let s = createSession(prep);
+  s.questions[0].note = 'ここまでは話していただいた';
+  s = selectBranch(s, 'refused');
+  const refused = s;
+  assert.equal(s.refused, true);
+  s = selectBranch(s, 'concrete');
+  assert.equal(s, refused);
+  assert.match(toMarkdown(goToReview(s)), /ここまでは話していただいた/);
+});
+test('E：紹介の約束は実行済みに自動昇格しない', () => {
+  const s = { ...goToReview(createSession(prep)), referral: 'promised' };
+  const storage = memoryStorage();
+  writeStore(storage, { ...emptyStore(), sessions: [s] });
+  assert.equal(readStore(storage).data.sessions[0].referral, 'promised');
+  assert.match(toMarkdown(s), /紹介の約束あり（未完了）/);
+});
+test('F：再読み込み後に回答・追加質問・現在位置・後で聞く状態を復元する', () => {
+  let s = selectBranch(createSession(prep), 'concrete');
+  s.questions[0].followUps[0].note = '紙の一覧で確認';
+  s.questions[0].state = 'later';
+  s.currentQuestion = 3;
+  const storage = memoryStorage();
+  const data = { ...emptyStore(), sessions: [s], preparation: { ...prep } };
+  writeStore(storage, data);
+  assert.deepEqual(readStore(storage).data, data);
+});
+test('G：更新後の仮説を保存しても元の仮説と開始日時を上書きできない', () => {
+  const s = createSession(prep);
+  const data = { ...emptyStore(), sessions: [s] };
+  const next = updateStoredSession(data, {
+    ...goToReview(s),
+    originalHypothesis: '上書きを試みる',
+    startedAt: '2020-01-01T00:00:00Z',
+    review: { ...s.review, updatedHypothesis: '案内の課題は確認できず、保護者側を検証する' },
+  });
+  assert.equal(next.sessions[0].originalHypothesis, prep.hypothesis);
+  assert.equal(next.sessions[0].startedAt, s.startedAt);
+  assert.match(toMarkdown(next.sessions[0]), /保護者側を検証/);
+});
+test('破損・未知のバージョン・不正な子データを復元せず上書きもしない', () => {
+  const broken = [
+    '{',
+    'null',
+    '[]',
+    JSON.stringify({ ...emptyStore(), version: 999 }),
+    JSON.stringify({ ...emptyStore(), sessions: [{}] }),
+    JSON.stringify({ ...emptyStore(), preparation: null }),
+    JSON.stringify({ ...emptyStore(), sessions: [{ ...createSession(prep), review: null }] }),
+  ];
+  for (const raw of broken) {
+    const storage = memoryStorage();
+    storage.setItem(STORAGE_KEY, raw);
+    assert.equal(readStore(storage).data, null);
+    assert.throws(() => writeStore(storage, emptyStore()));
+    assert.equal(storage.getItem(STORAGE_KEY), raw);
+  }
+});
+test('同じオリジンの無関係なデータと別ブラウザのデータを読まず、削除しない', () => {
+  const own = memoryStorage(),
+    other = memoryStorage();
+  own.setItem('another-app', 'keep');
+  other.setItem(STORAGE_KEY, 'private to another browser');
+  const a = createSession(prep),
+    b = createSession(prep);
+  writeStore(own, { ...emptyStore(), sessions: [a, b] });
+  const after = deleteSession(readStore(own).data, a.id);
+  assert.deepEqual(
+    after.sessions.map((s) => s.id),
+    [b.id],
+  );
+  assert.equal(deleteSession(after, 'unrecognized-id').sessions.length, 1);
+  clearStore(own);
+  assert.equal(own.getItem('another-app'), 'keep');
+  assert.equal(other.getItem(STORAGE_KEY), 'private to another browser');
+});
+test('保存容量不足の失敗を成功扱いしない', () => {
+  const storage = {
+    getItem: () => null,
+    setItem: () => {
+      throw new Error('QuotaExceededError');
+    },
+  };
+  assert.throws(() => writeStore(storage, emptyStore()), /QuotaExceededError/);
+});
+test('対象別の追加質問は保存・出力でき、辞退後には追加できない', () => {
+  const prompt = '営業情報は何を使って確認しましたか？';
+  const s = selectTemplateProbe(createSession(prep), prompt);
+  assert.equal(s.questions[0].followUps[0].prompt, prompt);
+  assert.ok(isSession(s));
+  assert.match(toMarkdown(s), /営業情報は何を使って/);
+  const refused = selectBranch(s, 'refused');
+  assert.equal(selectTemplateProbe(refused, prompt), refused);
+  assert.equal(selectTemplateProbe(s, 'テンプレートにない質問'), s);
+});

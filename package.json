@@ -1,0 +1,23 @@
+{
+  "name": "kiku-interview-companion",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --hostname 127.0.0.1",
+    "build": "next build",
+    "preview": "node scripts/preview.mjs",
+    "test": "node --test tests/*.test.js",
+    "test:e2e": "playwright test",
+    "test:guards": "node scripts/check-guards.mjs"
+  },
+  "dependencies": {
+    "next": "^16.0.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.0",
+    "prettier": "^3.9.10"
+  }
+}

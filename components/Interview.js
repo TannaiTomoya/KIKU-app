@@ -1,0 +1,365 @@
+'use client';
+import { useEffect, useState } from 'react';
+import {
+  categories,
+  branches,
+  helps,
+  introduction,
+  referralScript,
+  referrals,
+} from '../lib/templates.js';
+import { selectBranch, selectTemplateProbe } from '../lib/session.js';
+import { Button, Field, Icon } from './ui.js';
+
+export default function Interview({ session: s, onUpdate, onFinish, onSave }) {
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [introOpen, setIntroOpen] = useState(false);
+  const [referralOpen, setReferralOpen] = useState(false);
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  const elapsed = Math.max(
+    0,
+    Math.floor(((s.endedAt ? Date.parse(s.endedAt) : now) - Date.parse(s.startedAt)) / 1000),
+  );
+  const timeLabel = `${String(Math.floor(elapsed / 60)).padStart(2, '0')}:${String(elapsed % 60).padStart(2, '0')}`;
+  const q = s.questions[s.currentQuestion];
+  const preferred = helps.find((h) => h.id === s.difficulty);
+  const category = categories.find((c) => c.id === s.category);
+  const sortedHelp = [preferred, ...helps.filter((h) => h.id !== preferred.id)];
+  const updateQuestion = (patch) =>
+    onUpdate({
+      ...s,
+      questions: s.questions.map((item, i) =>
+        i === s.currentQuestion ? { ...item, ...patch } : item,
+      ),
+    });
+  function navigate(state) {
+    const questions = s.questions.map((item, i) =>
+      i === s.currentQuestion ? { ...item, state } : item,
+    );
+    if (s.currentQuestion < 6)
+      onUpdate({ ...s, questions, currentQuestion: s.currentQuestion + 1 });
+    else onUpdate({ ...s, questions });
+  }
+  return (
+    <>
+      <div className="interview-top">
+        <div>
+          <div className="eyebrow">LISTEN AT YOUR OWN PACE</div>
+          <h1>一つずつ、聞いてみましょう。</h1>
+          <p className="subtle">
+            {categories.find((c) => c.id === s.category).label}への面談{' '}
+            <span className="dot-separator">·</span> 全部聞けなくても大丈夫です。
+          </p>
+        </div>
+        <div
+          className={`timer ${elapsed >= s.duration * 60 ? 'time-up' : ''}`}
+          aria-label={`経過時間 ${timeLabel}`}
+        >
+          <Icon name="clock" size={18} />
+          <strong>{timeLabel}</strong>
+          <span>/ {s.duration}分</span>
+          {elapsed >= s.duration * 60 && <small>そろそろ締めくくりましょう</small>}
+        </div>
+      </div>
+      <div className="interview-layout">
+        <div className="interview-main">
+          {!s.refused && (
+            <div className="mobile-support">
+              <Button
+                variant="help-button"
+                icon="help"
+                onClick={() => setHelpOpen(!helpOpen)}
+                aria-expanded={helpOpen}
+              >
+                困ったとき
+                <Icon name={helpOpen ? 'close' : 'plus'} size={16} />
+              </Button>
+              <p className="mobile-preferred">
+                {preferred.label}が気になったら：「{preferred.text}」
+              </p>
+              {helpOpen && (
+                <div className="help-list">
+                  {sortedHelp.map((h) => (
+                    <details key={h.id} open={h.id === preferred.id}>
+                      <summary>{h.scene}</summary>
+                      <p>「{h.text}」</p>
+                    </details>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+          <div className="question-nav">
+            {s.questions.map((item, i) => (
+              <button
+                disabled={s.refused}
+                key={i}
+                className={`${i === s.currentQuestion ? 'active' : ''} ${item.state}`}
+                onClick={() => onUpdate({ ...s, currentQuestion: i })}
+                aria-label={`質問${i + 1} ${item.label} ${item.state === 'later' ? '後で聞く' : ''}`}
+                aria-current={i === s.currentQuestion ? 'step' : undefined}
+              >
+                <span>{item.state === 'done' ? <Icon name="check" size={14} /> : i + 1}</span>
+                <small>{item.label}</small>
+                {item.state === 'later' && <i aria-hidden="true" />}
+              </button>
+            ))}
+          </div>
+          {s.refused ? (
+            <div className="card refusal-card">
+              <span className="large-icon">
+                <Icon name="leaf" size={30} />
+              </span>
+              <div className="eyebrow">THANK YOU FOR YOUR TIME</div>
+              <h2>ここで、面談を終えましょう。</h2>
+              <blockquote>「承知しました。お時間をいただき、ありがとうございます。」</blockquote>
+              <p>これ以上の質問はせず、途中までのメモを残せます。</p>
+              <Button onClick={onFinish}>
+                メモを保存して振り返りへ
+                <Icon name="arrow" size={18} />
+              </Button>
+            </div>
+          ) : (
+            <>
+              <section className="card question-card">
+                <div className="question-card-top">
+                  <span className="eyebrow">
+                    QUESTION {String(s.currentQuestion + 1).padStart(2, '0')}{' '}
+                    <span className="muted">/ 07</span>
+                  </span>
+                  <button className="text-button" onClick={() => setIntroOpen(!introOpen)}>
+                    <Icon name="message" size={15} />
+                    導入の台本{introOpen ? 'を閉じる' : ''}
+                  </button>
+                </div>
+                {introOpen && (
+                  <div className="script-box">
+                    <p className="script-label">最初に読み上げることば</p>
+                    <p>{introduction}</p>
+                  </div>
+                )}
+                <h2 className="main-question">{q.text}</h2>
+                <p className="question-hint">
+                  <Icon name="leaf" size={16} />
+                  {q.hint}
+                </p>
+                <Field
+                  id="answer-note"
+                  label="相手の回答メモ"
+                  placeholder="相手の言葉や、起きたことをそのまま。箇条書きでも大丈夫です。"
+                  value={q.note}
+                  onChange={(note) => updateQuestion({ note })}
+                  rows={6}
+                />
+                <div className="question-footer">
+                  <Button
+                    variant="text"
+                    icon="back"
+                    disabled={s.currentQuestion === 0}
+                    onClick={() => onUpdate({ ...s, currentQuestion: s.currentQuestion - 1 })}
+                  >
+                    前へ
+                  </Button>
+                  <div className="question-actions">
+                    <Button variant="text" onClick={() => navigate('skipped')}>
+                      飛ばす
+                    </Button>
+                    <Button variant="secondary" icon="flag" onClick={() => navigate('later')}>
+                      後で聞く
+                    </Button>
+                    {s.currentQuestion < 6 ? (
+                      <Button onClick={() => navigate('done')}>
+                        次の質問
+                        <Icon name="arrow" size={16} />
+                      </Button>
+                    ) : (
+                      <Button
+                        onClick={() => {
+                          onUpdate({
+                            ...s,
+                            questions: s.questions.map((item, i) =>
+                              i === s.currentQuestion ? { ...item, state: 'done' } : item,
+                            ),
+                          });
+                        }}
+                      >
+                        この質問を完了
+                        <Icon name="check" size={16} />
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </section>
+              <section className="card branch-card">
+                <div className="aside-title">
+                  <Icon name="message" />
+                  <h2>回答に合わせて、もう一歩</h2>
+                  <span className="optional">任意</span>
+                </div>
+                <p className="subtle">今の回答に近いものを選ぶと、次のひとことを表示します。</p>
+                <div className="branch-options">
+                  {branches.map((b) => (
+                    <button
+                      className={`${q.followUps.at(-1)?.branchId === b.id ? 'selected' : ''} ${b.id === 'refused' ? 'refusal-choice' : ''}`}
+                      key={b.id}
+                      onClick={() => onUpdate(selectBranch(s, b.id))}
+                    >
+                      {b.label}
+                      <Icon name={b.id === 'refused' ? 'close' : 'plus'} size={14} />
+                    </button>
+                  ))}
+                </div>
+                <details className="template-probes">
+                  <summary>{category.label}向けの質問例を開く</summary>
+                  <p className="subtle">
+                    相手がその経験を話したときに使います。困っていなければ、課題を作る必要はありません。
+                  </p>
+                  {category.probes.map((prompt) => (
+                    <button key={prompt} onClick={() => onUpdate(selectTemplateProbe(s, prompt))}>
+                      {prompt}
+                      <Icon name="plus" size={15} />
+                    </button>
+                  ))}
+                </details>
+                {q.followUps.map((f, i) => (
+                  <div className="follow-up" key={f.id}>
+                    <div className="follow-up-heading">
+                      <span>追加の質問 {i + 1}</span>
+                      <span>
+                        {f.branchId === 'template'
+                          ? `${category.label}向け`
+                          : branches.find((b) => b.id === f.branchId).label}
+                      </span>
+                    </div>
+                    <h3>「{f.prompt}」</h3>
+                    <p className="subtle">
+                      {f.branchId === 'template'
+                        ? '答えを決めつけず、相手が話せる範囲で聞きます。'
+                        : branches.find((b) => b.id === f.branchId).note}
+                    </p>
+                    <Field
+                      id={`follow-${f.id}`}
+                      label="追加質問への回答メモ"
+                      value={f.note}
+                      onChange={(note) =>
+                        updateQuestion({
+                          followUps: q.followUps.map((item) =>
+                            item.id === f.id ? { ...item, note } : item,
+                          ),
+                        })
+                      }
+                      rows={2}
+                    />
+                  </div>
+                ))}
+              </section>
+              <section className="card referral-panel">
+                <button
+                  className="expander"
+                  onClick={() => setReferralOpen(!referralOpen)}
+                  aria-expanded={referralOpen}
+                >
+                  <span>
+                    <Icon name="people" />
+                    最後に紹介をお願いする<span className="optional">任意</span>
+                  </span>
+                  <Icon name={referralOpen ? 'close' : 'plus'} size={17} />
+                </button>
+                {referralOpen && (
+                  <div className="expand-content">
+                    <p className="script-box">{referralScript}</p>
+                    <label className="select-label" htmlFor="interview-referral">
+                      紹介の状態
+                    </label>
+                    <select
+                      id="interview-referral"
+                      value={s.referral}
+                      onChange={(e) => onUpdate({ ...s, referral: e.target.value })}
+                    >
+                      {Object.entries(referrals).map(([id, label]) => (
+                        <option value={id} key={id}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                    <p className="subtle">
+                      本人同士の同意を前提にしてください。氏名・連絡先を無断で記録しないでください。約束だけの場合は未完了です。
+                    </p>
+                  </div>
+                )}
+              </section>
+            </>
+          )}
+          <div className="end-interview">
+            <span>
+              <Icon name="save" size={16} />
+              入力はこのブラウザに自動保存
+            </span>
+            <div>
+              <Button variant="secondary" onClick={onSave}>
+                途中保存
+              </Button>
+              {!s.refused && (
+                <Button variant="secondary" onClick={onFinish}>
+                  面談を終了して振り返る
+                  <Icon name="arrow" size={16} />
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+        <aside className="interview-aside">
+          {!s.refused && (
+            <>
+              <div className="gentle-card">
+                <div className="aside-title">
+                  <Icon name="leaf" />
+                  <h2>あなたへのひとこと</h2>
+                </div>
+                <span className="small-tag">{preferred.label}が気になったら</span>
+                <blockquote>「{preferred.text}」</blockquote>
+                <p>
+                  急がなくて大丈夫。
+                  <br />
+                  相手の言葉を待つことも、聞くことです。
+                </p>
+              </div>
+              <Button
+                variant="help-button"
+                icon="help"
+                onClick={() => setHelpOpen(!helpOpen)}
+                aria-expanded={helpOpen}
+              >
+                困ったとき
+                {helpOpen ? <Icon name="close" size={16} /> : <Icon name="plus" size={16} />}
+              </Button>
+              {helpOpen && (
+                <div className="help-list">
+                  {sortedHelp.map((h) => (
+                    <details key={h.id} open={h.id === preferred.id}>
+                      <summary>{h.scene}</summary>
+                      <p>「{h.text}」</p>
+                    </details>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+          <div className="hypothesis-reminder">
+            <div className="eyebrow">面談前の仮説</div>
+            <p>{s.originalHypothesis}</p>
+            <span>
+              確かめるための出発点。
+              <br />
+              正しさを証明しなくて大丈夫です。
+            </span>
+          </div>
+        </aside>
+      </div>
+    </>
+  );
+}

@@ -1,0 +1,497 @@
+'use client';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import Preparation from '../components/Preparation.js';
+import Interview from '../components/Interview.js';
+import Review from '../components/Review.js';
+import { Button, Icon, Modal } from '../components/ui.js';
+import {
+  STORAGE_KEY,
+  clearStore,
+  createSession,
+  defaultPreparation,
+  deleteSession,
+  emptyStore,
+  formatDate,
+  goToReview,
+  readStore,
+  toMarkdown,
+  updateStoredSession,
+  writeStore,
+} from '../lib/session.js';
+
+function download(text, filename, type = 'text/markdown;charset=utf-8') {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export default function Home() {
+  const [data, setData] = useState(emptyStore);
+  const dataRef = useRef(data);
+  const [ready, setReady] = useState(false);
+  const [activeId, setActiveId] = useState(null);
+  const [recordsOnly, setRecordsOnly] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const [locked, setLocked] = useState(false);
+  const lockedRef = useRef(false);
+  const [notice, setNotice] = useState('');
+  const [modal, setModal] = useState(null);
+  const [copyFallback, setCopyFallback] = useState('');
+  const [externalChange, setExternalChange] = useState(false);
+  const dirtyRef = useRef(false);
+
+  const load = useCallback((resume = true) => {
+    let result;
+    try {
+      result = readStore(window.localStorage);
+    } catch {
+      result = {
+        data: null,
+        error: 'ブラウザの保存領域を利用できません。ブラウザの設定を確認してください。',
+      };
+    }
+    lockedRef.current = !!result.error;
+    setLocked(!!result.error);
+    setSaveError(result.error || '');
+    if (result.data) {
+      dataRef.current = result.data;
+      setData(result.data);
+      dirtyRef.current = false;
+      setActiveId(
+        resume
+          ? result.data.activeSessionId === undefined
+            ? result.data.sessions.find((s) => s.status === 'active')?.id || null
+            : result.data.activeSessionId
+          : null,
+      );
+    }
+    setReady(true);
+    setExternalChange(false);
+  }, []);
+  useEffect(() => {
+    load();
+  }, [load]);
+  useEffect(() => {
+    const handleStorage = (e) => {
+      if (e.key === STORAGE_KEY || e.key === null) {
+        lockedRef.current = true;
+        setLocked(true);
+        setExternalChange(true);
+        setSaveError(
+          '別のタブで保存データが変更されました。この画面の記録を書き出してから、最新データを読み込んでください。',
+        );
+      }
+    };
+    const beforeUnload = (e) => {
+      if (dirtyRef.current) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    window.addEventListener('beforeunload', beforeUnload);
+    return () => {
+      window.removeEventListener('storage', handleStorage);
+      window.removeEventListener('beforeunload', beforeUnload);
+    };
+  }, []);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(''), 3500);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  function commit(next) {
+    if (!ready || lockedRef.current) return false;
+    dataRef.current = next;
+    setData(next);
+    dirtyRef.current = true;
+    try {
+      writeStore(window.localStorage, next);
+      setSaveError('');
+      dirtyRef.current = false;
+      return true;
+    } catch (error) {
+      setSaveError(
+        `保存できませんでした。画面の入力は保持しています。記録を書き出して保管してください。${error.message}`,
+      );
+      return false;
+    }
+  }
+  const session = data.sessions.find((s) => s.id === activeId);
+  const screen = session?.phase || 'preparation';
+  function updateSession(next) {
+    const current = dataRef.current.sessions.find((s) => s.id === next.id);
+    if (!current) return false;
+    return commit(updateStoredSession(dataRef.current, next));
+  }
+  function finishInterview() {
+    const current = dataRef.current.sessions.find((s) => s.id === activeId);
+    if (current) {
+      updateSession(goToReview(current));
+      window.scrollTo(0, 0);
+    }
+  }
+  function openHome(records = false) {
+    if (ready && !lockedRef.current) commit({ ...dataRef.current, activeSessionId: null });
+    setActiveId(null);
+    setRecordsOnly(records);
+    window.scrollTo(0, 0);
+  }
+  function exportSession() {
+    const current = dataRef.current.sessions.find((s) => s.id === activeId);
+    if (current) {
+      download(
+        toMarkdown(current),
+        `KIKU-${current.createdAt.slice(0, 10)}-${current.id.slice(0, 8)}.md`,
+      );
+      setNotice('Markdown のダウンロードを開始しました');
+    }
+  }
+  async function copySession() {
+    const current = dataRef.current.sessions.find((s) => s.id === activeId);
+    if (!current) return;
+    const markdown = toMarkdown(current);
+    try {
+      await navigator.clipboard.writeText(markdown);
+      setNotice('面談記録をコピーしました');
+    } catch {
+      setCopyFallback(markdown);
+      setModal({ type: 'copy' });
+    }
+  }
+  function confirmDeletion() {
+    try {
+      if (modal.type === 'deleteAll' || modal.type === 'reset') {
+        clearStore(window.localStorage);
+        const next = emptyStore();
+        dataRef.current = next;
+        setData(next);
+        dirtyRef.current = false;
+        lockedRef.current = false;
+        setLocked(false);
+        setExternalChange(false);
+        setSaveError('');
+        setActiveId(null);
+        setNotice('KIKU の全記録と下書きを削除しました');
+      } else if (modal.type === 'deleteOne') {
+        if (!commit(deleteSession(dataRef.current, modal.id))) return;
+        setNotice('面談記録を削除しました');
+      }
+      setModal(null);
+    } catch {
+      setSaveError('削除できませんでした。ブラウザの保存設定を確認してください。');
+    }
+  }
+  return (
+    <div className="app-shell">
+      <a className="skip-link" href="#main-content">
+        本文へ移動
+      </a>
+      <aside className="sidebar">
+        <button className="brand" onClick={() => openHome()} aria-label="KIKU ホーム">
+          <span className="brand-symbol">
+            <Icon name="leaf" size={24} />
+          </span>
+          <span>
+            KIKU<span className="brand-subtitle">Interview Companion</span>
+          </span>
+        </button>
+        <div className="sidebar-main">
+          <div className="nav-label">MY WORKSPACE</div>
+          <nav aria-label="メインナビゲーション">
+            <button className={!recordsOnly ? 'active' : ''} onClick={() => openHome()}>
+              <Icon name="plus" />
+              面談を準備
+              <Icon name="back" className="nav-indicator" size={14} />
+            </button>
+            <button className={recordsOnly ? 'active' : ''} onClick={() => openHome(true)}>
+              <Icon name="book" />
+              面談の記録
+              {data.sessions.length > 0 && (
+                <span className="nav-count">{data.sessions.length}</span>
+              )}
+            </button>
+          </nav>
+          <div className="sidebar-quote">
+            <span>“</span>
+            <p>
+              いい問いは、
+              <br />
+              いい理解の
+              <br />
+              はじまり。
+            </p>
+            <div className="quote-line" />
+          </div>
+        </div>
+        <div className="sidebar-bottom">
+          <button onClick={() => setModal({ type: 'guide' })}>
+            <Icon name="help" size={18} />
+            KIKU の使い方
+          </button>
+          <div className="local-label">
+            <span className="green-dot" />
+            自分のペースで、ひとつずつ。
+          </div>
+          <span className="version-label">KIKU · PERSONAL EDITION</span>
+        </div>
+      </aside>
+      <div className="main-shell">
+        <header className="topbar">
+          <div className="breadcrumb">
+            マイワークスペース<span>/</span>
+            <strong>
+              {screen === 'interview'
+                ? '面談中'
+                : screen === 'review'
+                  ? '面談の振り返り'
+                  : recordsOnly
+                    ? '面談の記録'
+                    : '新しい面談'}
+            </strong>
+          </div>
+          <span className={`storage-status ${saveError ? 'error' : ''}`}>
+            <Icon name={saveError ? 'help' : 'shield'} size={15} />
+            {!ready
+              ? '読み込み中'
+              : saveError
+                ? '保存を確認してください'
+                : 'このブラウザだけに保存'}
+          </span>
+        </header>
+        <main id="main-content">
+          <div className="stepper" aria-label="面談の流れ">
+            {[
+              ['preparation', '面談前'],
+              ['interview', '面談中'],
+              ['review', '振り返り'],
+            ].map(([id, label], i) => (
+              <div
+                key={id}
+                className={`step ${screen === id ? 'current' : ['preparation', 'interview', 'review'].indexOf(screen) > i ? 'past' : ''}`}
+                aria-current={screen === id ? 'step' : undefined}
+              >
+                <span className="step-circle">
+                  {['preparation', 'interview', 'review'].indexOf(screen) > i ? (
+                    <Icon name="check" size={13} />
+                  ) : (
+                    i + 1
+                  )}
+                </span>
+                <span>{label}</span>
+                {i < 2 && <span className="step-connector" />}
+              </div>
+            ))}
+          </div>
+          {saveError && (
+            <div className="error-banner" role="alert">
+              <Icon name="help" />
+              <div>
+                <strong>保存に関するお知らせ</strong>
+                <p>{saveError}</p>
+                <div className="error-actions">
+                  {session && (
+                    <Button variant="secondary small" onClick={exportSession}>
+                      現在の記録を書き出す
+                    </Button>
+                  )}
+                  {locked && (
+                    <>
+                      <Button
+                        variant="secondary small"
+                        onClick={() => {
+                          try {
+                            const raw = window.localStorage.getItem(STORAGE_KEY);
+                            if (raw !== null)
+                              download(raw, 'KIKU-recovery.json', 'application/json');
+                            else setNotice('保存データが見つかりません');
+                          } catch {
+                            setNotice('保存データを取り出せませんでした');
+                          }
+                        }}
+                      >
+                        保存データを退避
+                      </Button>
+                      <Button variant="secondary small" onClick={() => load()}>
+                        最新データを読み込む
+                      </Button>
+                      {!externalChange && (
+                        <Button variant="text danger" onClick={() => setModal({ type: 'reset' })}>
+                          保存データを削除して再開
+                        </Button>
+                      )}
+                    </>
+                  )}
+                  {!locked && (
+                    <Button
+                      variant="secondary small"
+                      onClick={() => {
+                        if (commit(dataRef.current)) setNotice('保存できました');
+                      }}
+                    >
+                      保存を再試行
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+          <div className={locked ? 'locked-content' : ''} inert={locked ? true : undefined}>
+            {!session ? (
+              <Preparation
+                preparation={data.preparation}
+                onChange={(preparation) => commit({ ...dataRef.current, preparation })}
+                onStart={() => {
+                  const s = createSession(dataRef.current.preparation);
+                  commit({
+                    ...dataRef.current,
+                    activeSessionId: s.id,
+                    sessions: [s, ...dataRef.current.sessions],
+                    preparation: {
+                      ...defaultPreparation,
+                      category: s.category,
+                      duration: s.duration,
+                      difficulty: s.difficulty,
+                    },
+                  });
+                  setActiveId(s.id);
+                  setRecordsOnly(false);
+                  window.scrollTo(0, 0);
+                }}
+                sessions={data.sessions}
+                onOpen={(id) => {
+                  commit({ ...dataRef.current, activeSessionId: id });
+                  setActiveId(id);
+                  setRecordsOnly(false);
+                  window.scrollTo(0, 0);
+                }}
+                onDelete={(id) => setModal({ type: 'deleteOne', id })}
+                onDeleteAll={() => setModal({ type: 'deleteAll' })}
+                recordsOnly={recordsOnly}
+                storageReady={ready && !locked}
+              />
+            ) : screen === 'interview' ? (
+              <Interview
+                key={session.id}
+                session={session}
+                onUpdate={updateSession}
+                onFinish={finishInterview}
+                onSave={() => {
+                  if (commit(dataRef.current))
+                    setNotice(`途中まで保存しました（${formatDate(new Date().toISOString())}）`);
+                }}
+              />
+            ) : (
+              <Review
+                session={session}
+                onUpdate={updateSession}
+                onComplete={() => {
+                  const current = dataRef.current.sessions.find((s) => s.id === activeId);
+                  if (updateSession({ ...current, status: 'completed' })) {
+                    setNotice('振り返りを保存しました。おつかれさまでした。');
+                    openHome(true);
+                  }
+                }}
+                onExport={exportSession}
+                onCopy={copySession}
+                onHome={() => openHome()}
+              />
+            )}
+          </div>
+          <footer className="privacy-footer">
+            <Icon name="shield" size={16} />
+            <p>
+              面談の入力内容は外部サーバーへ送信しません。同じブラウザを使う人には記録が見える可能性があります。
+              <br />
+              本人の許可なく個人情報を記録しないでください。大切な記録は Markdown
+              で手元にも保存してください。
+            </p>
+            <span>Made for thoughtful conversations.</span>
+          </footer>
+        </main>
+      </div>
+      {notice && (
+        <div className="toast" role="status">
+          <Icon name="check" size={18} />
+          {notice}
+        </div>
+      )}
+      {modal && (
+        <Modal
+          title={
+            modal.type === 'guide'
+              ? 'KIKU の使い方'
+              : modal.type === 'copy'
+                ? 'Markdown をコピー'
+                : modal.type === 'deleteOne'
+                  ? 'この面談記録を削除しますか？'
+                  : 'KIKU の全記録を削除しますか？'
+          }
+          onClose={() => setModal(null)}
+        >
+          {modal.type === 'guide' ? (
+            <div className="guide-content">
+              <p>KIKU は、相手の経験を理解し、自分の仮説を更新するための面談の相棒です。</p>
+              <ol>
+                <li>
+                  <strong>面談前：</strong>対象・仮説・時間を選び、声かけの台本を確認。
+                </li>
+                <li>
+                  <strong>面談中：</strong>
+                  一つずつ質問し、言葉をそのままメモ。回答の種類を選ぶと追加の質問を表示します。
+                </li>
+                <li>
+                  <strong>振り返り：</strong>発言と解釈、言葉と行動を分け、矛盾する証拠も残します。
+                </li>
+              </ol>
+              <p>
+                全問の回答は不要です。「困っていない」も正常な成果です。回答を断られたら、その場で深掘りを止めましょう。
+              </p>
+              <p>紹介は本人同士の同意が前提です。約束と実際の紹介は区別して記録します。</p>
+              <p className="subtle">
+                録音・撮影・音声認識・AI解析はありません。ブラウザのデータ削除やプライベートブラウズ終了で、記録が失われる場合があります。
+              </p>
+              <Button onClick={() => setModal(null)}>準備を続ける</Button>
+            </div>
+          ) : modal.type === 'copy' ? (
+            <>
+              <p>クリップボードを利用できませんでした。以下の内容を選択してコピーできます。</p>
+              <label className="sr-only" htmlFor="copy-fallback">
+                Markdown 全文
+              </label>
+              <textarea
+                id="copy-fallback"
+                rows={12}
+                value={copyFallback}
+                readOnly
+                onFocus={(e) => e.target.select()}
+              />
+              <Button onClick={() => setModal(null)}>閉じる</Button>
+            </>
+          ) : (
+            <>
+              <p>
+                削除すると元に戻せません。
+                {modal.type === 'deleteOne'
+                  ? '必要な場合は、先に記録を開いて Markdown を保存してください。'
+                  : '面談記録と準備中の下書きがすべて削除されます。同じブラウザの KIKU 以外のデータは削除しません。'}
+              </p>
+              <div className="modal-actions">
+                <Button variant="secondary" onClick={() => setModal(null)}>
+                  キャンセル
+                </Button>
+                <Button variant="danger-solid" icon="trash" onClick={confirmDeletion}>
+                  削除する
+                </Button>
+              </div>
+            </>
+          )}
+        </Modal>
+      )}
+    </div>
+  );
+}

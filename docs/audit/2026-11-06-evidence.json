@@ -1,0 +1,32 @@
+{
+  "noProblem": {
+    "before": "最近、営業時間の案内やお客様からの問い合わせで対応に困ったことはありますか？",
+    "after": "最近、営業時間の案内やお客様からの問い合わせで対応に困ったことはありますか？",
+    "followUp": "「普段はどうやって問題なく対応していますか？」",
+    "nextQuestion": "そのとき、具体的に何が起きましたか？"
+  },
+  "mobileNext": {
+    "text": "そのとき、具体的に何が起きましたか？",
+    "top": -8.4375,
+    "bottom": 72.0625,
+    "scrollY": 597,
+    "viewportHeight": 844
+  },
+  "mobileTypography": {
+    "label": "抽象的な回答",
+    "fontSize": "9px",
+    "height": 34.1875
+  },
+  "failedDelete": {
+    "afterCancel": {
+      "visibleRows": 0,
+      "savedRows": 1,
+      "error": "保存に関するお知らせ\n\n保存できませんでした。画面の入力は保持しています。記録を書き出して保管してください。Storage is blocked\n\n保存を再試行"
+    },
+    "savedRowsAfterStorageRestoredAndNavigation": 0
+  },
+  "clipboardFallback": {
+    "visible": true,
+    "hasHypothesis": true
+  }
+}
