@@ -1,5 +1,7 @@
 # KIKU UX改善の優先順位（2026-11-07）
 
+最新：#14の5択分類を実装・公開。単体19件・E2E108件・ビルド成功。[検証記録](answer-state-verification.md)。次のP0は#13。
+
 最新：#12を実装。単体18件・E2E102件・ビルド成功。[検証記録](selection-preparation-verification.md)。次のP0は#14。
 
 最新状況：#9の修正を公開済み。[履歴保持の検証結果](history-fix-verification.md)。

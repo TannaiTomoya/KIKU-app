@@ -16,6 +16,12 @@ const mutations = [
     '$1',
     '対象別の追加質問',
   ],
+  [
+    '辞退後の5択再分類停止',
+    /(export function selectAnswerState[^\n]+\n)  if \(session\.refused\) return session;\n/,
+    '$1',
+    '回答状態5択',
+  ],
   ['元の仮説の保持', 'originalHypothesis: current.originalHypothesis,', '', 'G：'],
 ];
 let failed = false;

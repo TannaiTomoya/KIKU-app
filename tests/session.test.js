@@ -12,6 +12,7 @@ import {
   readStore,
   questionText,
   selectBranch,
+  selectAnswerState,
   selectTemplateProbe,
   toMarkdown,
   updateStoredSession,
@@ -260,4 +261,30 @@ test('全対象とテーマで仮説未定のまま開始でき、発言を生�
   storage.setItem(STORAGE_KEY, JSON.stringify(store));
   assert.equal(readStore(storage).error, null);
   assert.equal(readStore(storage).data.sessions[0].originalHypothesis, prep.hypothesis);
+});
+
+test('回答状態5択は本人発言を生成せず、分類履歴を別保存して復元する', () => {
+  for (const state of ['concrete', 'noProblem', 'unexpected', 'unknown', 'refused']) {
+    const initial = createSession(prep);
+    const next = selectAnswerState(initial, state);
+    assert.equal(next.questions[0].note, '');
+    assert.equal(next.questions[0].answerState, state);
+    assert.equal(next.questions[0].answerStateHistory[0].prompt, questionText(initial, 0));
+    assert.equal(next.originalHypothesis, initial.originalHypothesis);
+    assert.equal(next.classification, 'pending');
+    assert.ok(isSession(next));
+    const storage = memoryStorage();
+    writeStore(storage, { ...emptyStore(), sessions: [next] });
+    assert.equal(readStore(storage).data.sessions[0].questions[0].answerState, state);
+    assert.match(toMarkdown(next), /聞き手による分類（本人の発言ではありません）/);
+    assert.ok(next.questions.every((q) => q.note === ''));
+    assert.equal(selectAnswerState(next, state), next);
+    if (state === 'refused') assert.equal(selectAnswerState(next, 'concrete'), next);
+  }
+  const legacy = selectBranch(createSession(prep), 'abstract');
+  const next = selectAnswerState(legacy, 'unknown');
+  assert.deepEqual(next.questions[0].followUps, legacy.questions[0].followUps);
+  assert.equal(selectAnswerState(next, 'invalid'), next);
+  next.questions[0].answerState = 'invalid';
+  assert.equal(isSession(next), false);
 });

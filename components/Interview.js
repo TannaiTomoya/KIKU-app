@@ -10,11 +10,13 @@ import {
 } from '../lib/templates.js';
 import {
   questionText,
+  selectAnswerState,
   selectBranch,
   selectTemplateProbe,
   uncertainQuestionHistory,
   legacyQuestionNotice,
 } from '../lib/session.js';
+import { answerStates } from '../lib/answer-states.js';
 import { Button, Field, Icon } from './ui.js';
 
 export default function Interview({ session: s, onUpdate, onFinish, onSave }) {
@@ -218,22 +220,48 @@ export default function Interview({ session: s, onUpdate, onFinish, onSave }) {
               <section className="card branch-card">
                 <div className="aside-title">
                   <Icon name="message" />
-                  <h2>回答に合わせて、もう一歩</h2>
+                  <h2>回答の状態を記録</h2>
                   <span className="optional">任意</span>
                 </div>
-                <p className="subtle">今の回答に近いものを選ぶと、次のひとことを表示します。</p>
-                <div className="branch-options">
-                  {branches.map((b) => (
+                <p className="subtle">
+                  聞き手による分類です。本人の発言は上の任意メモに、そのまま残せます。
+                </p>
+                <div
+                  className="branch-options answer-state-options"
+                  role="group"
+                  aria-label="聞き手による回答状態の分類"
+                >
+                  {answerStates.map((choice) => (
                     <button
-                      className={`${q.followUps.at(-1)?.branchId === b.id ? 'selected' : ''} ${b.id === 'refused' ? 'refusal-choice' : ''}`}
-                      key={b.id}
-                      onClick={() => onUpdate(selectBranch(s, b.id))}
+                      key={choice.id}
+                      aria-pressed={q.answerState === choice.id}
+                      className={q.answerState === choice.id ? 'selected' : ''}
+                      onClick={() => onUpdate(selectAnswerState(s, choice.id))}
                     >
-                      {b.label}
-                      <Icon name={b.id === 'refused' ? 'close' : 'plus'} size={14} />
+                      {choice.label}
                     </button>
                   ))}
                 </div>
+                {q.answerState === 'unknown' && (
+                  <p role="status">
+                    確認できなかった内容は保留にできます。無理に質問せず、次へ進むか面談を終了できます。
+                  </p>
+                )}
+                <details className="detailed-question-support">
+                  <summary>詳しい質問支援（従来の7分岐）</summary>
+                  <div className="branch-options">
+                    {branches.map((b) => (
+                      <button
+                        className={`${q.followUps.at(-1)?.branchId === b.id ? 'selected' : ''} ${b.id === 'refused' ? 'refusal-choice' : ''}`}
+                        key={b.id}
+                        onClick={() => onUpdate(selectBranch(s, b.id))}
+                      >
+                        {b.label}
+                        <Icon name={b.id === 'refused' ? 'close' : 'plus'} size={14} />
+                      </button>
+                    ))}
+                  </div>
+                </details>
                 <details className="template-probes">
                   <summary>{category.label}向けの質問例を開く</summary>
                   <p className="subtle">

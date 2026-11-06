@@ -1,4 +1,5 @@
 'use client';
+import { answerStateLabel } from '../lib/answer-states.js';
 import { questionText, uncertainQuestionHistory, legacyQuestionNotice } from '../lib/session.js';
 import { useState } from 'react';
 import {
@@ -64,6 +65,10 @@ export default function Review({ session: s, onUpdate, onComplete, onExport, onC
               <div className="review-notes">
                 {s.questions.map((q, i) => (
                   <div className="review-question" key={i}>
+                    <p className="subtle">
+                      聞き手による分類（本人の発言ではありません）：
+                      {answerStateLabel(q.answerState)}
+                    </p>
                     <Field
                       id={`saved-note-${i}`}
                       label={`${i + 1}. ${questionText(s, i)}`}
