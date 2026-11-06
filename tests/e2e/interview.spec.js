@@ -268,3 +268,22 @@ test('質問移動後の見出しが見え、モバイルの主要操作を読�
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
     .toBe(true);
 });
+
+test('回答後の分岐変更でも質問文を保持し、名前付きダイアログを開ける', async ({ page }) => {
+  await start(page);
+  await page.getByRole('button', { name: /^質問6 / }).click();
+  const prompt = await page.locator('.main-question').textContent();
+  await page.getByLabel('相手の回答メモ', { exact: true }).fill('相談相手は店長');
+  await page.getByRole('button', { name: /^質問1 / }).click();
+  await page.getByRole('button', { name: '困っていない', exact: true }).click();
+  await page.getByRole('button', { name: /^質問6 / }).click();
+  await expect(page.locator('.main-question')).toHaveText(prompt);
+  await page.reload();
+  await expect(page.locator('.main-question')).toHaveText(prompt);
+  await expect(page.getByLabel('相手の回答メモ', { exact: true })).toHaveValue('相談相手は店長');
+  await page.getByRole('button', { name: /^面談の記録/ }).click();
+  await page.getByRole('button', { name: /の面談を削除/ }).click();
+  await expect(page.getByRole('dialog', { name: 'この面談記録を削除しますか？' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});

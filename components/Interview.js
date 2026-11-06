@@ -8,7 +8,13 @@ import {
   referralScript,
   referrals,
 } from '../lib/templates.js';
-import { questionText, selectBranch, selectTemplateProbe } from '../lib/session.js';
+import {
+  questionText,
+  selectBranch,
+  selectTemplateProbe,
+  uncertainQuestionHistory,
+  legacyQuestionNotice,
+} from '../lib/session.js';
 import { Button, Field, Icon } from './ui.js';
 
 export default function Interview({ session: s, onUpdate, onFinish, onSave }) {
@@ -164,6 +170,7 @@ export default function Interview({ session: s, onUpdate, onFinish, onSave }) {
                 <Field
                   id="answer-note"
                   label="相手の回答メモ"
+                  hint={uncertainQuestionHistory(q) ? legacyQuestionNotice : undefined}
                   placeholder="相手の言葉や、起きたことをそのまま。箇条書きでも大丈夫です。"
                   value={q.note}
                   onChange={(note) => updateQuestion({ note })}

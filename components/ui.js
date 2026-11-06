@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useId } from 'react';
 
 const paths = {
   arrow: (
@@ -139,6 +139,7 @@ export function Field({ label, hint, value, onChange, rows = 3, id, ...props }) 
 }
 export function Modal({ title, children, onClose }) {
   const ref = useRef(null);
+  const titleId = useId();
   useEffect(() => {
     const dialog = ref.current;
     dialog.showModal();
@@ -150,13 +151,14 @@ export function Modal({ title, children, onClose }) {
     <dialog
       ref={ref}
       className="modal"
+      aria-labelledby={titleId}
       onCancel={onClose}
       onClick={(e) => {
         if (e.target === ref.current) onClose();
       }}
     >
       <div className="modal-header">
-        <h2>{title}</h2>
+        <h2 id={titleId}>{title}</h2>
         <button className="icon-button" aria-label="閉じる" onClick={onClose}>
           <Icon name="close" />
         </button>

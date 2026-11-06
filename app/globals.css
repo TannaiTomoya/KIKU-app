@@ -323,9 +323,11 @@ main {
 }
 .stepper {
   display: flex;
+  flex-wrap: wrap;
+  row-gap: 12px;
   align-items: center;
   margin-bottom: 36px;
-  height: 30px;
+  min-height: 30px;
 }
 .step {
   display: flex;
@@ -336,6 +338,7 @@ main {
   font-size: 11px;
 }
 .step-circle {
+  flex-shrink: 0;
   height: 23px;
   width: 23px;
   border-radius: 50%;

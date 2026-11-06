@@ -10,6 +10,7 @@ import {
   goToReview,
   isSession,
   readStore,
+  questionText,
   selectBranch,
   selectTemplateProbe,
   toMarkdown,
@@ -177,4 +178,64 @@ test('問題なしの質問を出力し、元の質問も保持する', () => {
     changed.questions.map((q) => q.text),
     original.questions.map((q) => q.text),
   );
+});
+
+function saveSession(current, next) {
+  return updateStoredSession({ ...emptyStore(), sessions: [current] }, next).sessions[0];
+}
+test('回答時の質問文を保存し、後から分岐を変更してもメモとの対応を変えない', () => {
+  const initial = createSession(prep);
+  const original = questionText(initial, 5);
+  const answered = saveSession(initial, {
+    ...initial,
+    questions: initial.questions.map((q, i) => (i === 5 ? { ...q, note: '相談相手は店長' } : q)),
+  });
+  assert.equal(answered.questions[5].answerPrompt, original);
+  const branched = selectBranch(answered, 'noProblem');
+  assert.equal(questionText(branched, 5), original);
+  assert.match(questionText(branched, 1), /最近その方法/);
+  assert.equal(branched.questions[5].note, '相談相手は店長');
+  const storage = memoryStorage();
+  writeStore(storage, { ...emptyStore(), sessions: [branched] });
+  const restored = readStore(storage).data.sessions[0];
+  assert.equal(questionText(restored, 5), original);
+  assert.ok(toMarkdown(restored).includes('### 6. ' + original));
+  const tampered = {
+    ...restored,
+    questions: restored.questions.map((q, i) => (i === 5 ? { ...q, answerPrompt: '別の質問' } : q)),
+  };
+  assert.equal(questionText(saveSession(restored, tampered), 5), original);
+});
+test('分岐後の回答時の質問文と、メモなしで完了した質問文も保持する', () => {
+  const initial = selectBranch(createSession(prep), 'noProblem');
+  const prompt = questionText(initial, 5);
+  const answered = saveSession(initial, {
+    ...initial,
+    questions: initial.questions.map((q, i) =>
+      i === 5 ? { ...q, note: '速く対応できるから' } : i === 2 ? { ...q, state: 'done' } : q,
+    ),
+  });
+  assert.equal(answered.questions[5].answerPrompt, prompt);
+  assert.equal(answered.questions[2].answerPrompt, questionText(initial, 2));
+  assert.equal(answered.questions[5].answerPromptUncertain, false);
+  assert.ok(isSession(answered));
+});
+test('旧記録の質問文は推測で復元せず、確認案内を残して既存メモを保持する', () => {
+  const legacy = createSession(prep);
+  legacy.questions[5].note = '以前のメモ';
+  assert.ok(isSession(legacy));
+  assert.match(toMarkdown(legacy), /回答時の質問文が保存されていない/);
+  const changed = selectBranch(legacy, 'noProblem');
+  assert.equal(questionText(changed, 5), legacy.questions[5].text);
+  assert.equal(changed.questions[5].answerPromptUncertain, true);
+  assert.match(toMarkdown(changed), /回答時の質問文が保存されていない/);
+  assert.equal(changed.questions[5].note, '以前のメモ');
+});
+test('質問文履歴の不正な型を保存データとして受け入れない', () => {
+  const s = createSession(prep);
+  s.questions[0].answerPrompt = 42;
+  assert.equal(isSession(s), false);
+  s.questions[0].answerPrompt = s.questions[0].text;
+  s.questions[0].answerPromptUncertain = 'yes';
+  assert.equal(isSession(s), false);
 });

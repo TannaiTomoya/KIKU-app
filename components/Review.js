@@ -1,5 +1,5 @@
 'use client';
-import { questionText } from '../lib/session.js';
+import { questionText, uncertainQuestionHistory, legacyQuestionNotice } from '../lib/session.js';
 import { useState } from 'react';
 import {
   categories,
@@ -64,6 +64,7 @@ export default function Review({ session: s, onUpdate, onComplete, onExport, onC
                     <Field
                       id={`saved-note-${i}`}
                       label={`${i + 1}. ${questionText(s, i)}`}
+                      hint={uncertainQuestionHistory(q) ? legacyQuestionNotice : undefined}
                       value={q.note}
                       onChange={(note) =>
                         onUpdate({
