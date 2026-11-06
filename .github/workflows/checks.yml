@@ -13,5 +13,11 @@ jobs:
       - run: npm test
       - run: npm run test:guards
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run test:compat
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: compatibility-failures
+          path: test-results/
+          retention-days: 7

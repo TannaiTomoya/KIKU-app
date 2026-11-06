@@ -1,0 +1,36 @@
+{
+  "stats": {
+    "startTime": "2026-11-06T20:57:42.444Z",
+    "duration": 57062.508,
+    "expected": 90,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "projects": {
+    "chrome-desktop": {
+      "passed": 15,
+      "failed": 0
+    },
+    "firefox-desktop": {
+      "passed": 15,
+      "failed": 0
+    },
+    "webkit-desktop": {
+      "passed": 15,
+      "failed": 0
+    },
+    "iphone-webkit": {
+      "passed": 15,
+      "failed": 0
+    },
+    "android-chromium": {
+      "passed": 15,
+      "failed": 0
+    },
+    "ipad-webkit": {
+      "passed": 15,
+      "failed": 0
+    }
+  }
+}

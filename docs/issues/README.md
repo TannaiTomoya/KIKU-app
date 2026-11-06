@@ -14,3 +14,17 @@ P1は記録の保持に関わるため先に修正し、P2は質問進行、モ�
 | 6    | P2     | [#6 実機・15分面談の通し確認](https://github.com/TannaiTomoya/KIKU-app/issues/6)                     | 未検証タスク     | [本文](006-real-device-acceptance.md)   |
 
 [要件との照合・検証範囲](../audit/2026-11-06.md)。AI・認証・DBなど、元仕様で対象外の機能はこの未完了一覧に含めていません。
+
+## 端末対応・公開の追加Issue
+
+2026-11-07の追加依頼を反映。全体対応はP1の#7で管理し、公開#8は完了。新たな不具合は次の順で対応する。詳細は[端末互換性・公開記録](../compatibility/README.md)。
+
+| 順位 | 優先度 | Issue                                                                                       | 状態                           |
+| ---- | ------ | ------------------------------------------------------------------------------------------- | ------------------------------ |
+| 全体 | P1     | [#7 PC・iPhone・Android・タブレット対応](https://github.com/TannaiTomoya/KIKU-app/issues/7) | 自動検証済み、実機未完了       |
+| 1    | P2     | [#9 回答済み質問とメモの対応保持](https://github.com/TannaiTomoya/KIKU-app/issues/9)        | 再現済み、未修正               |
+| 2    | P2     | [#10 文字200%拡大時の横はみ出し](https://github.com/TannaiTomoya/KIKU-app/issues/10)        | 模擬拡大で再現済み、未修正     |
+| 3    | P2     | [#11 ダイアログの読み上げ名](https://github.com/TannaiTomoya/KIKU-app/issues/11)            | 名前欠落を再現済み、未修正     |
+| 4    | P2     | [#5 モバイル操作の実機確認](https://github.com/TannaiTomoya/KIKU-app/issues/5)              | #10と連携                      |
+| 5    | P2     | [#6 各端末の実機・15分面談検証](https://github.com/TannaiTomoya/KIKU-app/issues/6)          | 公開URL準備済み                |
+| 完了 | P1     | [#8 workers.dev公開](https://github.com/TannaiTomoya/KIKU-app/issues/8)                     | 公開と公開URLの6構成テスト成功 |

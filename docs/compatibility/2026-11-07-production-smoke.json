@@ -1,0 +1,19 @@
+{
+  "url": "https://kiku-interview-companion.tomobou5912.workers.dev",
+  "stats": {
+    "startTime": "2026-11-06T20:59:54.441Z",
+    "duration": 9209.349,
+    "expected": 6,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "projects": [
+    "chrome-desktop",
+    "firefox-desktop",
+    "webkit-desktop",
+    "iphone-webkit",
+    "android-chromium",
+    "ipad-webkit"
+  ]
+}

@@ -1,0 +1,665 @@
+{
+  "url": "https://kiku-interview-companion.tomobou5912.workers.dev",
+  "note": "隔離ブラウザ・架空データ。文字200%はCSSによる模擬拡大で、実機の文字設定やIMEの代替ではない。",
+  "layouts": [
+    {
+      "engine": "chromium",
+      "size": "320x700",
+      "screen": "preparation",
+      "textScale": 1,
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "scrollWidth": 320,
+      "overflow": []
+    },
+    {
+      "engine": "chromium",
+      "size": "320x700",
+      "screen": "interview",
+      "textScale": 1,
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "scrollWidth": 320,
+      "overflow": []
+    },
+    {
+      "engine": "chromium",
+      "size": "320x700",
+      "screen": "review",
+      "textScale": 1,
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "scrollWidth": 320,
+      "overflow": []
+    },
+    {
+      "engine": "chromium",
+      "size": "390x844",
+      "screen": "preparation",
+      "textScale": 1,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "scrollWidth": 390,
+      "overflow": []
+    },
+    {
+      "engine": "chromium",
+      "size": "390x844",
+      "screen": "interview",
+      "textScale": 1,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "scrollWidth": 390,
+      "overflow": []
+    },
+    {
+      "engine": "chromium",
+      "size": "390x844",
+      "screen": "review",
+      "textScale": 1,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "scrollWidth": 390,
+      "overflow": []
+    },
+    {
+      "engine": "chromium",
+      "size": "390x844",
+      "screen": "review",
+      "textScale": 2,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "scrollWidth": 473,
+      "overflow": [
+        {
+          "tag": "DIV",
+          "class": "step current",
+          "text": "3振り返り",
+          "right": 433.53125
+        },
+        {
+          "tag": "SPAN",
+          "class": "",
+          "text": "振り返り",
+          "right": 433.53125
+        }
+      ]
+    },
+    {
+      "engine": "chromium",
+      "size": "844x390",
+      "screen": "preparation",
+      "textScale": 1,
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "scrollWidth": 844,
+      "overflow": []
+    },
+    {
+      "engine": "chromium",
+      "size": "844x390",
+      "screen": "interview",
+      "textScale": 1,
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "scrollWidth": 844,
+      "overflow": []
+    },
+    {
+      "engine": "chromium",
+      "size": "844x390",
+      "screen": "review",
+      "textScale": 1,
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "scrollWidth": 844,
+      "overflow": []
+    },
+    {
+      "engine": "chromium",
+      "size": "768x1024",
+      "screen": "preparation",
+      "textScale": 1,
+      "viewport": {
+        "width": 768,
+        "height": 1024
+      },
+      "scrollWidth": 768,
+      "overflow": []
+    },
+    {
+      "engine": "chromium",
+      "size": "768x1024",
+      "screen": "interview",
+      "textScale": 1,
+      "viewport": {
+        "width": 768,
+        "height": 1024
+      },
+      "scrollWidth": 768,
+      "overflow": []
+    },
+    {
+      "engine": "chromium",
+      "size": "768x1024",
+      "screen": "review",
+      "textScale": 1,
+      "viewport": {
+        "width": 768,
+        "height": 1024
+      },
+      "scrollWidth": 768,
+      "overflow": []
+    },
+    {
+      "engine": "chromium",
+      "size": "1440x900",
+      "screen": "preparation",
+      "textScale": 1,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "scrollWidth": 1440,
+      "overflow": []
+    },
+    {
+      "engine": "chromium",
+      "size": "1440x900",
+      "screen": "interview",
+      "textScale": 1,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "scrollWidth": 1440,
+      "overflow": []
+    },
+    {
+      "engine": "chromium",
+      "size": "1440x900",
+      "screen": "review",
+      "textScale": 1,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "scrollWidth": 1440,
+      "overflow": []
+    },
+    {
+      "engine": "firefox",
+      "size": "320x700",
+      "screen": "preparation",
+      "textScale": 1,
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "scrollWidth": 320,
+      "overflow": []
+    },
+    {
+      "engine": "firefox",
+      "size": "320x700",
+      "screen": "interview",
+      "textScale": 1,
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "scrollWidth": 320,
+      "overflow": []
+    },
+    {
+      "engine": "firefox",
+      "size": "320x700",
+      "screen": "review",
+      "textScale": 1,
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "scrollWidth": 320,
+      "overflow": []
+    },
+    {
+      "engine": "firefox",
+      "size": "390x844",
+      "screen": "preparation",
+      "textScale": 1,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "scrollWidth": 390,
+      "overflow": []
+    },
+    {
+      "engine": "firefox",
+      "size": "390x844",
+      "screen": "interview",
+      "textScale": 1,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "scrollWidth": 390,
+      "overflow": []
+    },
+    {
+      "engine": "firefox",
+      "size": "390x844",
+      "screen": "review",
+      "textScale": 1,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "scrollWidth": 390,
+      "overflow": []
+    },
+    {
+      "engine": "firefox",
+      "size": "390x844",
+      "screen": "review",
+      "textScale": 2,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "scrollWidth": 473,
+      "overflow": [
+        {
+          "tag": "DIV",
+          "class": "step current",
+          "text": "3振り返り",
+          "right": 433.5
+        },
+        {
+          "tag": "SPAN",
+          "class": "",
+          "text": "振り返り",
+          "right": 433.5
+        }
+      ]
+    },
+    {
+      "engine": "firefox",
+      "size": "844x390",
+      "screen": "preparation",
+      "textScale": 1,
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "scrollWidth": 844,
+      "overflow": []
+    },
+    {
+      "engine": "firefox",
+      "size": "844x390",
+      "screen": "interview",
+      "textScale": 1,
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "scrollWidth": 844,
+      "overflow": []
+    },
+    {
+      "engine": "firefox",
+      "size": "844x390",
+      "screen": "review",
+      "textScale": 1,
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "scrollWidth": 844,
+      "overflow": []
+    },
+    {
+      "engine": "firefox",
+      "size": "768x1024",
+      "screen": "preparation",
+      "textScale": 1,
+      "viewport": {
+        "width": 768,
+        "height": 1024
+      },
+      "scrollWidth": 768,
+      "overflow": []
+    },
+    {
+      "engine": "firefox",
+      "size": "768x1024",
+      "screen": "interview",
+      "textScale": 1,
+      "viewport": {
+        "width": 768,
+        "height": 1024
+      },
+      "scrollWidth": 768,
+      "overflow": []
+    },
+    {
+      "engine": "firefox",
+      "size": "768x1024",
+      "screen": "review",
+      "textScale": 1,
+      "viewport": {
+        "width": 768,
+        "height": 1024
+      },
+      "scrollWidth": 768,
+      "overflow": []
+    },
+    {
+      "engine": "firefox",
+      "size": "1440x900",
+      "screen": "preparation",
+      "textScale": 1,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "scrollWidth": 1440,
+      "overflow": []
+    },
+    {
+      "engine": "firefox",
+      "size": "1440x900",
+      "screen": "interview",
+      "textScale": 1,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "scrollWidth": 1440,
+      "overflow": []
+    },
+    {
+      "engine": "firefox",
+      "size": "1440x900",
+      "screen": "review",
+      "textScale": 1,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "scrollWidth": 1440,
+      "overflow": []
+    },
+    {
+      "engine": "webkit",
+      "size": "320x700",
+      "screen": "preparation",
+      "textScale": 1,
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "scrollWidth": 320,
+      "overflow": []
+    },
+    {
+      "engine": "webkit",
+      "size": "320x700",
+      "screen": "interview",
+      "textScale": 1,
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "scrollWidth": 320,
+      "overflow": []
+    },
+    {
+      "engine": "webkit",
+      "size": "320x700",
+      "screen": "review",
+      "textScale": 1,
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "scrollWidth": 320,
+      "overflow": []
+    },
+    {
+      "engine": "webkit",
+      "size": "390x844",
+      "screen": "preparation",
+      "textScale": 1,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "scrollWidth": 390,
+      "overflow": []
+    },
+    {
+      "engine": "webkit",
+      "size": "390x844",
+      "screen": "interview",
+      "textScale": 1,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "scrollWidth": 390,
+      "overflow": []
+    },
+    {
+      "engine": "webkit",
+      "size": "390x844",
+      "screen": "review",
+      "textScale": 1,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "scrollWidth": 390,
+      "overflow": []
+    },
+    {
+      "engine": "webkit",
+      "size": "390x844",
+      "screen": "review",
+      "textScale": 2,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "scrollWidth": 459,
+      "overflow": [
+        {
+          "tag": "DIV",
+          "class": "step current",
+          "text": "3振り返り",
+          "right": 418.1875
+        },
+        {
+          "tag": "SPAN",
+          "class": "",
+          "text": "振り返り",
+          "right": 418.1875
+        }
+      ]
+    },
+    {
+      "engine": "webkit",
+      "size": "844x390",
+      "screen": "preparation",
+      "textScale": 1,
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "scrollWidth": 844,
+      "overflow": []
+    },
+    {
+      "engine": "webkit",
+      "size": "844x390",
+      "screen": "interview",
+      "textScale": 1,
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "scrollWidth": 844,
+      "overflow": []
+    },
+    {
+      "engine": "webkit",
+      "size": "844x390",
+      "screen": "review",
+      "textScale": 1,
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "scrollWidth": 844,
+      "overflow": []
+    },
+    {
+      "engine": "webkit",
+      "size": "768x1024",
+      "screen": "preparation",
+      "textScale": 1,
+      "viewport": {
+        "width": 768,
+        "height": 1024
+      },
+      "scrollWidth": 768,
+      "overflow": []
+    },
+    {
+      "engine": "webkit",
+      "size": "768x1024",
+      "screen": "interview",
+      "textScale": 1,
+      "viewport": {
+        "width": 768,
+        "height": 1024
+      },
+      "scrollWidth": 768,
+      "overflow": []
+    },
+    {
+      "engine": "webkit",
+      "size": "768x1024",
+      "screen": "review",
+      "textScale": 1,
+      "viewport": {
+        "width": 768,
+        "height": 1024
+      },
+      "scrollWidth": 768,
+      "overflow": []
+    },
+    {
+      "engine": "webkit",
+      "size": "1440x900",
+      "screen": "preparation",
+      "textScale": 1,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "scrollWidth": 1440,
+      "overflow": []
+    },
+    {
+      "engine": "webkit",
+      "size": "1440x900",
+      "screen": "interview",
+      "textScale": 1,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "scrollWidth": 1440,
+      "overflow": []
+    },
+    {
+      "engine": "webkit",
+      "size": "1440x900",
+      "screen": "review",
+      "textScale": 1,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "scrollWidth": 1440,
+      "overflow": []
+    }
+  ],
+  "findings": [
+    {
+      "engine": "chromium",
+      "type": "answered-question-rewritten",
+      "before": "誰かに相談しましたか？ 誰に相談しましたか？",
+      "after": "その方法を選んでいる理由を教えていただけますか？",
+      "answer": "相談相手は店長でした（架空データ）"
+    },
+    {
+      "engine": "chromium",
+      "type": "dialog-name",
+      "snapshot": "- dialog:\n  - heading \"この面談記録を削除しますか？\" [level=2]\n  - button \"閉じる\"\n  - paragraph: 削除すると元に戻せません。必要な場合は、先に記録を開いて Markdown を保存してください。\n  - button \"キャンセル\"\n  - button \"削除する\"",
+      "labelledBy": null,
+      "label": null
+    },
+    {
+      "engine": "firefox",
+      "type": "answered-question-rewritten",
+      "before": "誰かに相談しましたか？ 誰に相談しましたか？",
+      "after": "その方法を選んでいる理由を教えていただけますか？",
+      "answer": "相談相手は店長でした（架空データ）"
+    },
+    {
+      "engine": "firefox",
+      "type": "dialog-name",
+      "snapshot": "- dialog:\n  - heading \"この面談記録を削除しますか？\" [level=2]\n  - button \"閉じる\"\n  - paragraph: 削除すると元に戻せません。必要な場合は、先に記録を開いて Markdown を保存してください。\n  - button \"キャンセル\"\n  - button \"削除する\"",
+      "labelledBy": null,
+      "label": null
+    },
+    {
+      "engine": "webkit",
+      "type": "answered-question-rewritten",
+      "before": "誰かに相談しましたか？ 誰に相談しましたか？",
+      "after": "その方法を選んでいる理由を教えていただけますか？",
+      "answer": "相談相手は店長でした（架空データ）"
+    },
+    {
+      "engine": "webkit",
+      "type": "dialog-name",
+      "snapshot": "- dialog:\n  - heading \"この面談記録を削除しますか？\" [level=2]\n  - button \"閉じる\"\n  - paragraph: 削除すると元に戻せません。必要な場合は、先に記録を開いて Markdown を保存してください。\n  - button \"キャンセル\"\n  - button \"削除する\"",
+      "labelledBy": null,
+      "label": null
+    }
+  ]
+}

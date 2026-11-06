@@ -1,0 +1,35 @@
+# [P2] 文字を200%に拡大したときの進行表示の横はみ出しを解消する
+
+GitHub: https://github.com/TannaiTomoya/KIKU-app/issues/10
+
+## 優先順位
+
+新たに見つかった不具合の2番目。文字を大きくして使う利用者への影響。関連 #5 / #7。
+
+## 再現手順
+
+1. 390×844pxで面談を開始し、振り返りへ移動。
+2. 各要素の計算済みfont-sizeを取得し、CSSで2倍へ変更（文字拡大の模擬試験）。
+3. ページ幅と進行表示「3 振り返り」の右端を測る。
+   再現コマンド：KIKU_TEST_URL=https://kiku-interview-companion.tomobou5912.workers.dev node scripts/audit-compat.mjs
+
+## 実測
+
+- Chromium / Firefox：画面幅390pxに対してscrollWidth=473px、進行表示右端は約433.5px
+- WebKit：scrollWidth=459px、進行表示右端は約418.2px
+- 通常文字サイズの320/390/844/768/1440pxでは、3画面に横はみ出しなし
+
+これはCSSによる模擬拡大の結果。実機OSの文字サイズ設定、Safariのページズーム、ブラウザ標準の文字拡大は別途確認が必要。
+
+## 原因候補
+
+app/globals.cssの.stepper / .step / .step-connectorの固定寸法・nowrapによって文字拡大に追従できない。
+
+## 完了条件
+
+- [ ] 進行表示が文字拡大に応じて折り返すか、十分な幅に収まる
+- [ ] 200%文字拡大でページ全体に不要な横スクロールが発生しない
+- [ ] PCの標準ズームとiOS/Android実機の文字設定でも主要操作を確認
+- [ ] 320px・390px、準備・面談・振り返りの回帰検証を追加
+
+証拠：[追加検証JSON](https://github.com/TannaiTomoya/KIKU-app/blob/main/docs/compatibility/2026-11-07-exploratory.json) のtextScale=2。修正未着手。
