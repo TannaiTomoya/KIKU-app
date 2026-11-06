@@ -1,4 +1,10 @@
-# [P2] 削除・未保存破棄ダイアログに読み上げ用の名前を付ける
+# [P1] 削除・未保存破棄ダイアログに読み上げ用の名前を付ける
+
+## 最新の優先順位（2026-11-07）
+
+優先度：P1。以下の監査時点の順位より、本項と[UX実装順](../ux-roadmap.md)を優先する。
+
+新UXの公開前に対応する横断課題。ローカルで共通Modalの見出しとaria-labelledbyの関連付けを追加済みだが、ブラウザ回帰・公開反映は未完了。VoiceOver/TalkBack/NVDA等の実機読み上げ確認も未完了。
 
 GitHub: https://github.com/TannaiTomoya/KIKU-app/issues/11
 
