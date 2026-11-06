@@ -17,10 +17,11 @@ import {
   legacyQuestionNotice,
 } from '../lib/session.js';
 import { answerStates } from '../lib/answer-states.js';
+import { practiceReply } from '../lib/practice.js';
 import { nextInterviewStep, advanceInterview } from '../lib/interview-flow.js';
 import { Button, Field, Icon } from './ui.js';
 
-export default function Interview({ session: s, onUpdate, onFinish, onSave }) {
+export default function Interview({ session: s, onUpdate, onFinish, onSave, onRestart }) {
   const [helpOpen, setHelpOpen] = useState(false);
   const [introOpen, setIntroOpen] = useState(false);
   const [referralOpen, setReferralOpen] = useState(false);
@@ -179,6 +180,18 @@ export default function Interview({ session: s, onUpdate, onFinish, onSave }) {
                     ? '課題の存在を前提にせず、普段の対応を聞きます。いつでも面談を終了できます。'
                     : q.hint}
                 </p>
+                {s.mode === 'practice' && (
+                  <div className="practice-answer">
+                    <h3>架空の受付職員の回答例（練習）</h3>
+                    <p>{practiceReply(s)}</p>
+                    <p className="subtle">
+                      回答を聞いたつもりで下の5択を選び、「おすすめの質問へ」で進みます。メモは任意です。振り返りも練習できます。
+                    </p>
+                    <Button variant="text" onClick={onRestart}>
+                      練習を最初から（新しい練習記録）
+                    </Button>
+                  </div>
+                )}
                 <Field
                   id="answer-note"
                   label="相手の回答メモ"

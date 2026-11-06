@@ -387,3 +387,33 @@ test('振り返り初期3項目だけで完了し、詳細は折りたたんで�
   await page.getByRole('button', { name: '振り返りを保存して完了' }).click();
   await expect(page.locator('.status-pill')).toHaveText('振り返り済み');
 });
+
+test('架空の練習をやり直し・完了しても実記録と下書きを保持する', async ({ page }) => {
+  await start(page);
+  await page.getByLabel('相手の回答メモ', { exact: true }).fill('保持する実際のメモ');
+  await page.getByRole('button', { name: '面談を準備', exact: true }).click();
+  await page.getByLabel('面談前の仮説', { exact: true }).fill('保持する準備下書き');
+  const before = await page.evaluate(() => JSON.parse(localStorage.getItem('kiku.interviews.v1')));
+  await page.getByRole('button', { name: '架空の面談を練習する', exact: true }).click();
+  await expect(page.locator('.practice-banner')).toContainText('架空');
+  await expect(page.locator('.practice-answer')).toContainText('架空の受付職員');
+  await page.reload();
+  await expect(page.locator('.practice-banner')).toContainText('練習');
+  await page.getByRole('button', { name: '練習を最初から（新しい練習記録）', exact: true }).click();
+  await page
+    .getByRole('group', { name: '聞き手による回答状態の分類' })
+    .getByRole('button', { name: '具体的な出来事がある', exact: true })
+    .click();
+  for (let i = 0; i < 3; i++)
+    await page.getByRole('button', { name: 'おすすめの質問へ', exact: true }).click();
+  await page.getByRole('button', { name: '保留・保存して振り返る', exact: true }).click();
+  await expect(page.locator('.practice-banner')).toContainText('練習');
+  await page.getByRole('button', { name: '振り返りを保存して完了', exact: true }).click();
+  const after = await page.evaluate(() => JSON.parse(localStorage.getItem('kiku.interviews.v1')));
+  expect(after.preparation).toEqual(before.preparation);
+  expect(after.sessions.find((s) => s.id === before.sessions[0].id)).toEqual(before.sessions[0]);
+  expect(after.sessions.filter((s) => s.mode === 'practice')).toHaveLength(2);
+  await expect(page.locator('.record-row').filter({ hasText: '練習（架空）' })).toHaveCount(2);
+  await page.getByRole('button', { name: '面談を準備', exact: true }).click();
+  await expect(page.getByLabel('面談前の仮説', { exact: true })).toHaveValue('保持する準備下書き');
+});

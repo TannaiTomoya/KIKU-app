@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { answerStates } from '../lib/answer-states.js';
 import { topics, topicFor } from '../lib/topics.js';
 import { categories, helps } from '../lib/templates.js';
 import { formatDate } from '../lib/session.js';
@@ -9,6 +10,7 @@ export default function Preparation({
   preparation: p,
   onChange,
   onStart,
+  onPractice,
   sessions,
   onOpen,
   onDelete,
@@ -16,6 +18,7 @@ export default function Preparation({
   recordsOnly,
   storageReady,
 }) {
+  const [practiceScenario, setPracticeScenario] = useState('concrete');
   const [copyStatus, setCopyStatus] = useState('');
   const [manualCopy, setManualCopy] = useState(false);
   const topic = topicFor(p.category, p.topic);
@@ -45,6 +48,32 @@ export default function Preparation({
       </div>
       {!recordsOnly && (
         <div className="preparation-layout">
+          <section className="card practice-entry">
+            <h2>まずは、架空の相手と練習</h2>
+            <p>
+              受付職員との架空の会話で、質問・分類・振り返りを試せます。実記録と下書きはそのまま残ります。
+            </p>
+            <label htmlFor="practice-scenario">練習する回答</label>
+            <select
+              id="practice-scenario"
+              value={practiceScenario}
+              onChange={(e) => setPracticeScenario(e.target.value)}
+            >
+              {answerStates.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.label}
+                </option>
+              ))}
+            </select>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={!storageReady}
+              onClick={() => onPractice(practiceScenario)}
+            >
+              架空の面談を練習する
+            </Button>
+          </section>
           <form
             className="card preparation-card"
             onSubmit={(e) => {
@@ -297,6 +326,7 @@ export default function Preparation({
                 </span>
                 <button className="record-open" onClick={() => onOpen(s.id)}>
                   <span className="record-meta">
+                    <span>{s.mode === 'practice' ? '練習（架空）' : '実際の面談'}</span>
                     {formatDate(s.createdAt)}
                     <span className={`status-pill ${s.status === 'completed' ? 'complete' : ''}`}>
                       {s.status === 'completed'

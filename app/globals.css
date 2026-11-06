@@ -2686,3 +2686,33 @@ main {
 .review-details .review-section {
   margin-bottom: 20px;
 }
+.practice-entry {
+  grid-column: 1 / -1;
+  padding: 22px;
+  margin-bottom: 18px;
+}
+.practice-entry p,
+.practice-banner p,
+.practice-answer p {
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.practice-entry select {
+  display: block;
+  width: 100%;
+  max-width: 440px;
+  margin: 12px 0;
+  font-size: 16px;
+  min-height: 44px;
+}
+.practice-banner,
+.practice-answer {
+  padding: 18px;
+  margin-bottom: 20px;
+  background: #fff4d8;
+  border: 1px solid #ddc996;
+  border-radius: 12px;
+}
+.practice-answer h3 {
+  font-size: 16px;
+}

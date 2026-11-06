@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPracticeSession } from '../lib/practice.js';
 import Preparation from '../components/Preparation.js';
 import Interview from '../components/Interview.js';
 import Review from '../components/Review.js';
@@ -131,6 +132,23 @@ export default function Home() {
     const current = dataRef.current.sessions.find((s) => s.id === next.id);
     if (!current) return false;
     return commit(updateStoredSession(dataRef.current, next));
+  }
+  function startPractice(scenario) {
+    const next = createPracticeSession(scenario);
+    if (
+      !commit(
+        {
+          ...dataRef.current,
+          activeSessionId: next.id,
+          sessions: [next, ...dataRef.current.sessions],
+        },
+        { transactional: true },
+      )
+    )
+      return;
+    setActiveId(next.id);
+    setRecordsOnly(false);
+    window.scrollTo(0, 0);
   }
   function finishInterview() {
     const current = dataRef.current.sessions.find((s) => s.id === activeId);
@@ -272,6 +290,12 @@ export default function Home() {
           </span>
         </header>
         <main id="main-content">
+          {session?.mode === 'practice' && (
+            <div className="practice-banner" role="status">
+              <strong>練習モード・架空の面談</strong>
+              <p>表示する回答例は架空です。実際の調査結果と区別して記録します。</p>
+            </div>
+          )}
           <div className="stepper" aria-label="面談の流れ">
             {[
               ['preparation', '面談前'],
@@ -374,6 +398,7 @@ export default function Home() {
               <Preparation
                 preparation={data.preparation}
                 onChange={(preparation) => commit({ ...dataRef.current, preparation })}
+                onPractice={startPractice}
                 onStart={() => {
                   const s = createSession(dataRef.current.preparation);
                   commit({
@@ -409,6 +434,7 @@ export default function Home() {
                 session={session}
                 onUpdate={updateSession}
                 onFinish={finishInterview}
+                onRestart={() => startPractice(session.practiceScenario)}
                 onSave={() => {
                   if (commit(dataRef.current))
                     setNotice(`途中まで保存しました（${formatDate(new Date().toISOString())}）`);
