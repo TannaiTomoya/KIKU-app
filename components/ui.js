@@ -142,9 +142,13 @@ export function Modal({ title, children, onClose }) {
   const titleId = useId();
   useEffect(() => {
     const dialog = ref.current;
+    const trigger = document.activeElement;
     dialog.showModal();
     return () => {
       dialog.close();
+      queueMicrotask(() => {
+        if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+      });
     };
   }, []);
   return (

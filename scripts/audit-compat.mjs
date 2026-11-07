@@ -2,7 +2,7 @@ import { chromium, webkit, firefox } from 'playwright';
 import { writeFile, mkdir } from 'node:fs/promises';
 
 const url = process.env.KIKU_TEST_URL || 'http://127.0.0.1:3100';
-const output = 'docs/compatibility/2026-11-07-exploratory.json';
+const output = process.env.KIKU_AUDIT_OUTPUT || 'docs/compatibility/current-exploratory.json';
 const results = {
   url,
   note: '隔離ブラウザ・架空データ。文字200%はCSSによる模擬拡大で、実機の文字設定やIMEの代替ではない。',
@@ -59,7 +59,7 @@ for (const [engine, launcher] of Object.entries({ chromium, firefox, webkit })) 
       await start(page);
       await inspect(page, engine, size, 'interview');
       await page.getByRole('button', { name: '面談を終了して振り返る' }).click();
-      await page.getByLabel('更新後の仮説').waitFor();
+      await page.getByLabel('分かった事実', { exact: true }).waitFor();
       await inspect(page, engine, size, 'review');
       if (width === 390) {
         await page.evaluate(() => {
@@ -77,13 +77,17 @@ for (const [engine, launcher] of Object.entries({ chromium, firefox, webkit })) 
     const page = await context.newPage();
     await page.goto(url);
     await start(page);
+    await page.getByText('詳しく聞く（全7問）', { exact: true }).click();
     await page.getByRole('button', { name: /^質問6 / }).click();
     const before = await page.locator('.main-question').textContent();
     await page
       .getByLabel('相手の回答メモ', { exact: true })
       .fill('相談相手は店長でした（架空データ）');
     await page.getByRole('button', { name: /^質問1 / }).click();
-    await page.getByRole('button', { name: '困っていない', exact: true }).click();
+    await page
+      .getByRole('group', { name: '聞き手による回答状態の分類' })
+      .getByRole('button', { name: '特に困っていない', exact: true })
+      .click();
     await page.getByRole('button', { name: /^質問6 / }).click();
     results.findings.push({
       engine,

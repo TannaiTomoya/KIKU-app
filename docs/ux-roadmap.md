@@ -1,5 +1,7 @@
 # KIKU UX改善の優先順位（2026-11-07）
 
+最新：#10/#11の新UI文字拡大・ダイアログ操作を改善して公開。[検証記録](accessibility-verification.md)。自動150ケースを確認。実機条件が残るため両Issueはopen。
+
 最新：#16の初回練習モードを実装・公開。[検証結果](practice-verification.md)。#12〜#16のUX改善は実装済み。実機・文字拡大等の横断課題は継続する。
 
 最新：#15の振り返り3項目化を実装。[検証記録](simple-review-verification.md)。次は#16の初回練習モード。

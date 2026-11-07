@@ -2716,3 +2716,50 @@ main {
 .practice-answer h3 {
   font-size: 16px;
 }
+@media (max-width: 760px) {
+  .sidebar {
+    height: auto;
+    min-height: 67px;
+    flex-wrap: wrap;
+  }
+  .sidebar-main {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+  .sidebar nav {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .sidebar nav button {
+    white-space: normal;
+  }
+  .segmented {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .segmented button {
+    min-width: 0;
+    white-space: normal;
+    flex-wrap: wrap;
+  }
+  .records-heading {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 760px) {
+  .review-main,
+  .review-aside,
+  .interview-main,
+  .interview-aside {
+    min-width: 0;
+  }
+  .review-finish,
+  .section-title {
+    flex-wrap: wrap;
+  }
+  .review-finish .button,
+  .section-title h2 {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

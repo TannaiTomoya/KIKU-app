@@ -42,6 +42,13 @@ export default function Interview({ session: s, onUpdate, onFinish, onSave, onRe
   const recommendation = nextInterviewStep(s);
   useEffect(() => {
     if (previousQuestion.current !== s.currentQuestion) {
+      const header = document.querySelector('.sidebar');
+      const offset =
+        header && getComputedStyle(header).position === 'sticky'
+          ? header.getBoundingClientRect().height + 16
+          : 90;
+      if (questionRef.current)
+        questionRef.current.style.scrollMarginTop = `${Math.max(90, offset)}px`;
       questionRef.current?.focus({ preventScroll: true });
       questionRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
       previousQuestion.current = s.currentQuestion;

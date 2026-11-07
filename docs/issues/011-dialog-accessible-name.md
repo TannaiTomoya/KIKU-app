@@ -1,5 +1,7 @@
 # [P1] 削除・未保存破棄ダイアログに読み上げ用の名前を付ける
 
+最新：新UIでの文字200%・キーボード操作の修正を実装。単体25件、通常機能126件＋追加24件成功。[検証記録](../accessibility-verification.md)。実機の文字設定・読み上げは未確認のためopenを継続。
+
 ## 最新の優先順位（2026-11-07）
 
 優先度：P1。以下の監査時点の順位より、本項と[UX実装順](../ux-roadmap.md)を優先する。
@@ -29,9 +31,9 @@ Playwright ariaSnapshotは「- dialog:」と返す。
 
 ## 完了条件
 
-- [ ] 見出しに一意なIDを付け、dialogのaria-labelledbyで関連付ける
-- [ ] 各ダイアログをroleと名前で特定できる回帰テストを追加
-- [ ] キーボードのフォーカス移動・Escape・キャンセルが保たれる
+- [x] 見出しに一意なIDを付け、dialogのaria-labelledbyで関連付ける
+- [x] 各ダイアログをroleと名前で特定できる回帰テストを追加
+- [x] キーボードのフォーカス移動・Escape・キャンセルが保たれる
 - [ ] 実機読み上げでダイアログ名と操作内容が伝わることを確認
 
 証拠：[追加検証JSON](https://github.com/TannaiTomoya/KIKU-app/blob/main/docs/compatibility/2026-11-07-exploratory.json) のdialog-name。修正未着手。
