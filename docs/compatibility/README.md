@@ -1,5 +1,7 @@
 # 端末互換性と公開記録（2026-11-07）
 
+最新の実機結果：[iPhone 12／iOS 26.5.2](../device-validation/iphone12-ios26.5.2.md)。日本語メモの再読み込み後の保持を画面で確認。保存先から開いたMarkdownの日本語・練習表示はユーザー確認済み。その他の実機条件は継続確認。以下の過去記録の「実機未確認」はこの範囲で更新する。
+
 公開URL：**https://kiku-interview-companion.tomobou5912.workers.dev**
 
 特定の端末を選ぶ仕様ではなく、PC・スマートフォン・タブレットの主要ブラウザを対応目標にする。全体Issueは [#7](https://github.com/TannaiTomoya/KIKU-app/issues/7)。公開は完了、自動検証と実機確認を区別して管理する。
