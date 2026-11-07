@@ -16,12 +16,28 @@ import {
   uncertainQuestionHistory,
   legacyQuestionNotice,
 } from '../lib/session.js';
+import {
+  addIssueCandidate,
+  interviewContext,
+  updateInterviewContext,
+} from '../lib/issue-candidates.js';
+import NoteKind from './NoteKind.js';
 import { answerStates } from '../lib/answer-states.js';
 import { practiceReply } from '../lib/practice.js';
 import { nextInterviewStep, advanceInterview } from '../lib/interview-flow.js';
 import { Button, Field, Icon } from './ui.js';
 
-export default function Interview({ session: s, onUpdate, onFinish, onSave, onRestart }) {
+export default function Interview({
+  session,
+  onUpdate: updateSession,
+  onFinish,
+  onSave,
+  onRestart,
+}) {
+  const s = interviewContext(session);
+  const onUpdate = (next) => updateSession(updateInterviewContext(session, next));
+  const [candidateTitle, setCandidateTitle] = useState('');
+  const [candidateOpen, setCandidateOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [introOpen, setIntroOpen] = useState(false);
   const [referralOpen, setReferralOpen] = useState(false);
@@ -36,12 +52,13 @@ export default function Interview({ session: s, onUpdate, onFinish, onSave, onRe
   );
   const timeLabel = `${String(Math.floor(elapsed / 60)).padStart(2, '0')}:${String(elapsed % 60).padStart(2, '0')}`;
   const questionRef = useRef(null);
-  const previousQuestion = useRef(s.currentQuestion);
+  const questionKey = `${session.activeCandidateId || 'original'}:${s.currentQuestion}`;
+  const previousQuestion = useRef(questionKey);
   const noProblem = questionText(s, s.currentQuestion) !== s.questions[s.currentQuestion].text;
   const q = s.questions[s.currentQuestion];
   const recommendation = nextInterviewStep(s);
   useEffect(() => {
-    if (previousQuestion.current !== s.currentQuestion) {
+    if (previousQuestion.current !== questionKey) {
       const header = document.querySelector('.sidebar');
       const offset =
         header && getComputedStyle(header).position === 'sticky'
@@ -51,9 +68,9 @@ export default function Interview({ session: s, onUpdate, onFinish, onSave, onRe
         questionRef.current.style.scrollMarginTop = `${Math.max(90, offset)}px`;
       questionRef.current?.focus({ preventScroll: true });
       questionRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
-      previousQuestion.current = s.currentQuestion;
+      previousQuestion.current = questionKey;
     }
-  }, [s.currentQuestion]);
+  }, [questionKey]);
   const preferred = helps.find((h) => h.id === s.difficulty);
   const category = categories.find((c) => c.id === s.category);
   const sortedHelp = [preferred, ...helps.filter((h) => h.id !== preferred.id)];
@@ -65,9 +82,11 @@ export default function Interview({ session: s, onUpdate, onFinish, onSave, onRe
       ),
     });
   function navigate(state) {
-    if (state === 'done' && recommendation) {
-      if (recommendation.end) onFinish();
-      else onUpdate(advanceInterview(s));
+    if ((state === 'done' || s.caseMode) && recommendation) {
+      if (recommendation.end) {
+        if (s.caseMode) updateQuestion({ state });
+        onFinish();
+      } else onUpdate(advanceInterview(s, state));
       return;
     }
     const questions = s.questions.map((item, i) =>
@@ -126,6 +145,73 @@ export default function Interview({ session: s, onUpdate, onFinish, onSave, onRe
               )}
             </div>
           )}
+          <section className="card topic-switch">
+            <h2>今聞いている話題</h2>
+            <label className="select-label" htmlFor="active-topic">
+              記録する課題
+            </label>
+            <select
+              id="active-topic"
+              value={session.activeCandidateId || ''}
+              onChange={(e) =>
+                updateSession({ ...session, activeCandidateId: e.target.value || null })
+              }
+            >
+              <option value="">当初のテーマ：{session.topicLabel || '面談のテーマ'}</option>
+              {(session.issueCandidates || []).map((c) => (
+                <option key={c.id} value={c.id}>
+                  別の課題候補：{c.title}
+                </option>
+              ))}
+            </select>
+            <p className="subtle">課題候補は聞き手の整理です。元の仮説と回答は残ります。</p>
+            {!s.refused && (
+              <>
+                <Button
+                  variant="secondary"
+                  onClick={() => updateSession(addIssueCandidate(session, '直近の一事例'))}
+                >
+                  直近の一事例を一問ずつ聞く
+                </Button>
+                <Button
+                  variant="secondary"
+                  aria-expanded={candidateOpen}
+                  onClick={() => setCandidateOpen(!candidateOpen)}
+                >
+                  この話を別の課題として保存する
+                </Button>
+                {candidateOpen && (
+                  <div>
+                    <label className="select-label" htmlFor="candidate-title">
+                      新しい課題の短い名前
+                    </label>
+                    <input
+                      id="candidate-title"
+                      value={candidateTitle}
+                      onChange={(e) => setCandidateTitle(e.target.value)}
+                      placeholder="例：道案内"
+                    />
+                    <p className="subtle">
+                      これから聞く事例を別に記録します。すでに入力したメモは元の話題に残ります。
+                    </p>
+                    <Button
+                      disabled={!candidateTitle.trim()}
+                      onClick={() => {
+                        updateSession(addIssueCandidate(session, candidateTitle));
+                        setCandidateTitle('');
+                        setCandidateOpen(false);
+                      }}
+                    >
+                      別の課題を保存して聞き始める
+                    </Button>
+                    <Button variant="text" onClick={() => setCandidateOpen(false)}>
+                      キャンセル
+                    </Button>
+                  </div>
+                )}
+              </>
+            )}
+          </section>
           <details className="question-details">
             <summary>詳しく聞く（全7問）</summary>
             <div className="question-nav">
@@ -165,7 +251,7 @@ export default function Interview({ session: s, onUpdate, onFinish, onSave, onRe
                 <div className="question-card-top">
                   <span className="eyebrow">
                     QUESTION {String(s.currentQuestion + 1).padStart(2, '0')}{' '}
-                    <span className="muted">/ 07</span>
+                    <span className="muted">/ {s.caseMode ? '05（一事例）' : '07'}</span>
                   </span>
                   <button className="text-button" onClick={() => setIntroOpen(!introOpen)}>
                     <Icon name="message" size={15} />
@@ -184,7 +270,7 @@ export default function Interview({ session: s, onUpdate, onFinish, onSave, onRe
                 <p className="question-hint">
                   <Icon name="leaf" size={16} />
                   {noProblem
-                    ? '課題の存在を前提にせず、普段の対応を聞きます。いつでも面談を終了できます。'
+                    ? '一つの場面を聞きます。分からないことは飛ばし、いつでも終了できます。'
                     : q.hint}
                 </p>
                 {s.mode === 'practice' && (
@@ -199,6 +285,11 @@ export default function Interview({ session: s, onUpdate, onFinish, onSave, onRe
                     </Button>
                   </div>
                 )}
+                <NoteKind
+                  id="answer-note-kind"
+                  value={q.noteKind}
+                  onChange={(noteKind) => updateQuestion({ noteKind })}
+                />
                 <Field
                   id="answer-note"
                   label="相手の回答メモ"
@@ -219,7 +310,7 @@ export default function Interview({ session: s, onUpdate, onFinish, onSave, onRe
                   </Button>
                   <div className="question-actions">
                     <Button variant="text" onClick={() => navigate('skipped')}>
-                      飛ばす
+                      {s.caseMode ? '分からない・飛ばす' : '飛ばす'}
                     </Button>
                     <Button variant="secondary" icon="flag" onClick={() => navigate('later')}>
                       後で聞く
@@ -287,7 +378,7 @@ export default function Interview({ session: s, onUpdate, onFinish, onSave, onRe
                     </p>
                     <Button
                       onClick={() =>
-                        recommendation.end ? onFinish() : onUpdate(advanceInterview(s))
+                        recommendation.end ? navigate('done') : onUpdate(advanceInterview(s))
                       }
                     >
                       {recommendation.end ? '保留・保存して振り返る' : 'おすすめの質問へ'}
@@ -342,6 +433,17 @@ export default function Interview({ session: s, onUpdate, onFinish, onSave, onRe
                         ? '答えを決めつけず、相手が話せる範囲で聞きます。'
                         : branches.find((b) => b.id === f.branchId).note}
                     </p>
+                    <NoteKind
+                      id={`follow-kind-${f.id}`}
+                      value={f.noteKind}
+                      onChange={(noteKind) =>
+                        updateQuestion({
+                          followUps: q.followUps.map((x) =>
+                            x.id === f.id ? { ...x, noteKind } : x,
+                          ),
+                        })
+                      }
+                    />
                     <Field
                       id={`follow-${f.id}`}
                       label="追加質問への回答メモ"

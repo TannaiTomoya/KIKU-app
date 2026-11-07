@@ -49,3 +49,33 @@ const restored = spawnSync(process.execPath, ['--test', 'tests/session.test.js']
 });
 console.log(`復元後: ${restored.status === 0 ? 'GREEN' : '失敗'}\n${restored.stdout.trim()}`);
 if (failed || restored.status !== 0) process.exitCode = 1;
+
+// New local-record entry point: refusal must also stop creation of another topic.
+const candidateFile = new URL('../lib/issue-candidates.js', import.meta.url);
+const candidateOriginal = readFileSync(candidateFile, 'utf8');
+try {
+  const guard = 'if (session.refused || !title.trim()) return session;';
+  if (!candidateOriginal.includes(guard)) throw new Error('課題追加ガードが見つかりません');
+  writeFileSync(
+    candidateFile,
+    candidateOriginal.replace(guard, 'if (!title.trim()) return session;'),
+  );
+  const red = spawnSync(
+    process.execPath,
+    ['--test', '--test-name-pattern=別課題を複数', 'tests/discovery.test.js'],
+    { encoding: 'utf8' },
+  );
+  console.log(
+    `辞退後の別課題追加停止: ${red.status === 1 ? 'RED' : '想定外'}\n${red.stdout.trim()}`,
+  );
+  if (red.status !== 1) process.exitCode = 1;
+} finally {
+  writeFileSync(candidateFile, candidateOriginal);
+}
+const candidateGreen = spawnSync(process.execPath, ['--test', 'tests/discovery.test.js'], {
+  encoding: 'utf8',
+});
+console.log(
+  `課題ガード復元後: ${candidateGreen.status === 0 ? 'GREEN' : '失敗'}\n${candidateGreen.stdout.trim()}`,
+);
+if (candidateGreen.status !== 0) process.exitCode = 1;

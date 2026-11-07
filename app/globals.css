@@ -2763,3 +2763,44 @@ main {
     overflow-wrap: anywhere;
   }
 }
+
+.topic-switch {
+  padding: 24px;
+  margin-bottom: 20px;
+}
+.topic-switch select,
+.topic-switch input {
+  width: 100%;
+  min-width: 0;
+  margin-bottom: 16px;
+}
+.topic-switch h2 {
+  font-size: 18px;
+  margin-bottom: 16px;
+  overflow-wrap: anywhere;
+}
+.topic-switch .button {
+  margin: 4px 8px 4px 0;
+}
+.evidence-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 0;
+  overflow-wrap: anywhere;
+}
+.evidence-choice input {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+}
+.review-section select {
+  max-width: 100%;
+}
+.topic-switch .button {
+  max-width: 100%;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

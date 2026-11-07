@@ -1,4 +1,7 @@
 'use client';
+import NoteKind from './NoteKind.js';
+import { noteKinds, hypothesisDecisions, evidenceOptions } from '../lib/record-kinds.js';
+import { interviewContext } from '../lib/issue-candidates.js';
 import { answerStateLabel } from '../lib/answer-states.js';
 import { questionText, uncertainQuestionHistory, legacyQuestionNotice } from '../lib/session.js';
 import { useState } from 'react';
@@ -44,6 +47,95 @@ export default function Review({ session: s, onUpdate, onComplete, onExport, onC
             {field('unknown', 2, 'まだ確認できないこと')}
             {field('nextQuestion', 2, '次に聞く一問')}
           </section>
+          <section className="card review-section">
+            <h2>仮説について、今の判断を残す</h2>
+            <p className="subtle">聞き手の判断です。根拠が足りなければ判断保留を選べます。</p>
+            <label className="select-label" htmlFor="hypothesis-decision">
+              今回の判断
+            </label>
+            <select
+              id="hypothesis-decision"
+              value={s.hypothesisDecision || ''}
+              onChange={(e) => onUpdate({ ...s, hypothesisDecision: e.target.value || undefined })}
+            >
+              <option value="">未選択</option>
+              {Object.entries(hypothesisDecisions).map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            <details>
+              <summary>根拠の回答メモを選ぶ（任意）</summary>
+              {evidenceOptions(s).map((e) => (
+                <label key={e.key} className="evidence-choice">
+                  <input
+                    type="checkbox"
+                    checked={(s.evidenceKeys || []).includes(e.key)}
+                    onChange={(event) =>
+                      onUpdate({
+                        ...s,
+                        evidenceKeys: event.target.checked
+                          ? [...(s.evidenceKeys || []), e.key]
+                          : (s.evidenceKeys || []).filter((k) => k !== e.key),
+                      })
+                    }
+                  />
+                  {e.label}
+                </label>
+              ))}
+              {!evidenceOptions(s).length && <p>回答メモはまだありません。</p>}
+            </details>
+            {!(s.evidenceKeys || []).length && (
+              <p className="subtle">
+                根拠メモは未指定です。支持・矛盾の選択も事実確認を意味しません。
+              </p>
+            )}
+          </section>
+          {(s.issueCandidates || []).map((c) => (
+            <section className="card review-section" key={c.id}>
+              <h2>別の課題候補：{c.title}</h2>
+              <p className="subtle">
+                聞き手による整理です。事実確認を意味しません。元の仮説は保持しています。
+              </p>
+              <details>
+                <summary>この課題の事例と回答メモを見る</summary>
+                {c.questions.map((q, i) => (
+                  <div key={i} className="review-question">
+                    <h3>{questionText(interviewContext({ ...s, activeCandidateId: c.id }), i)}</h3>
+                    <p className="subtle">聞き手による分類：{answerStateLabel(q.answerState)}</p>
+                    <NoteKind
+                      id={`candidate-kind-${c.id}-${i}`}
+                      value={q.noteKind}
+                      onChange={(noteKind) =>
+                        onUpdate({
+                          ...s,
+                          issueCandidates: s.issueCandidates.map((x) =>
+                            x.id === c.id
+                              ? {
+                                  ...x,
+                                  questions: x.questions.map((y, j) =>
+                                    i === j ? { ...y, noteKind } : y,
+                                  ),
+                                }
+                              : x,
+                          ),
+                        })
+                      }
+                    />
+                    <p style={{ whiteSpace: 'pre-wrap' }}>{q.note || '（メモなし）'}</p>
+                    {q.followUps.map((f) => (
+                      <div key={f.id}>
+                        <h4>{f.prompt}</h4>
+                        <p className="subtle">メモの種類：{noteKinds[f.noteKind || 'unknown']}</p>
+                        <p style={{ whiteSpace: 'pre-wrap' }}>{f.note || '（メモなし）'}</p>
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </details>
+            </section>
+          ))}
           <details className="review-details">
             <summary>詳しく整理する（任意）</summary>
             <div className="original-hypothesis">
@@ -78,6 +170,18 @@ export default function Review({ session: s, onUpdate, onComplete, onExport, onC
                         聞き手による分類（本人の発言ではありません）：
                         {answerStateLabel(q.answerState)}
                       </p>
+                      <NoteKind
+                        id={`saved-kind-${i}`}
+                        value={q.noteKind}
+                        onChange={(noteKind) =>
+                          onUpdate({
+                            ...s,
+                            questions: s.questions.map((x, j) =>
+                              i === j ? { ...x, noteKind } : x,
+                            ),
+                          })
+                        }
+                      />
                       <Field
                         id={`saved-note-${i}`}
                         label={`${i + 1}. ${questionText(s, i)}`}
@@ -94,28 +198,49 @@ export default function Review({ session: s, onUpdate, onComplete, onExport, onC
                         rows={2}
                       />
                       {q.followUps.map((f) => (
-                        <Field
-                          key={f.id}
-                          id={`saved-follow-${f.id}`}
-                          label={`追加：${f.prompt}`}
-                          value={f.note}
-                          onChange={(note) =>
-                            onUpdate({
-                              ...s,
-                              questions: s.questions.map((item, index) =>
-                                index === i
-                                  ? {
-                                      ...item,
-                                      followUps: item.followUps.map((x) =>
-                                        x.id === f.id ? { ...x, note } : x,
-                                      ),
-                                    }
-                                  : item,
-                              ),
-                            })
-                          }
-                          rows={2}
-                        />
+                        <div key={f.id}>
+                          <NoteKind
+                            id={`saved-follow-kind-${f.id}`}
+                            value={f.noteKind}
+                            onChange={(noteKind) =>
+                              onUpdate({
+                                ...s,
+                                questions: s.questions.map((x, j) =>
+                                  i === j
+                                    ? {
+                                        ...x,
+                                        followUps: x.followUps.map((y) =>
+                                          y.id === f.id ? { ...y, noteKind } : y,
+                                        ),
+                                      }
+                                    : x,
+                                ),
+                              })
+                            }
+                          />
+                          <Field
+                            key={f.id}
+                            id={`saved-follow-${f.id}`}
+                            label={`追加：${f.prompt}`}
+                            value={f.note}
+                            onChange={(note) =>
+                              onUpdate({
+                                ...s,
+                                questions: s.questions.map((item, index) =>
+                                  index === i
+                                    ? {
+                                        ...item,
+                                        followUps: item.followUps.map((x) =>
+                                          x.id === f.id ? { ...x, note } : x,
+                                        ),
+                                      }
+                                    : item,
+                                ),
+                              })
+                            }
+                            rows={2}
+                          />
+                        </div>
                       ))}
                     </div>
                   ))}
@@ -246,7 +371,7 @@ export default function Review({ session: s, onUpdate, onComplete, onExport, onC
             </section>
             <section className="card review-section">
               <SectionTitle number="04" title="次に、何を確かめますか？" />
-              {field('updatedHypothesis')}
+              {field('updatedHypothesis', 2)}
               {field('reflection', 2)}
               <div className="reflection-note">
                 <Icon name="leaf" size={19} />
