@@ -1,5 +1,7 @@
 # [P1] 文字を200%に拡大したときの進行表示の横はみ出しを解消する
 
+最新検証：新UIで日本語保存・縦横/狭画面・模擬15分・Markdown本文を公開URLで6構成18件追加し成功。実機とは区別。[実機確認手順・未記入の結果票](../device-validation/README.md)を整備。残る実機条件は未完了のためopen。
+
 最新：新UIでの文字200%・キーボード操作の修正を実装。単体25件、通常機能126件＋追加24件成功。[検証記録](../accessibility-verification.md)。実機の文字設定・読み上げは未確認のためopenを継続。
 
 ## 最新の優先順位（2026-11-07）
@@ -40,4 +42,4 @@ app/globals.cssの.stepper / .step / .step-connectorの固定寸法・nowrapに�
 - [ ] PCの標準ズームとiOS/Android実機の文字設定でも主要操作を確認
 - [x] 320px・390px、準備・面談・振り返りの回帰検証を追加
 
-証拠：[追加検証JSON](https://github.com/TannaiTomoya/KIKU-app/blob/main/docs/compatibility/2026-11-07-exploratory.json) のtextScale=2。修正未着手。
+証拠：[追加検証JSON](https://github.com/TannaiTomoya/KIKU-app/blob/main/docs/compatibility/2026-11-07-exploratory.json) のtextScale=2。当初の再現記録。実装修正と自動検証は完了し、実機確認待ち。

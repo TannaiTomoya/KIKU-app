@@ -1,0 +1,20 @@
+{
+  "url": "https://kiku-interview-companion.tomobou5912.workers.dev",
+  "method": "ブラウザエミュレーション、入力文字列、画面サイズ変更、仮想時計。実機確認ではない。",
+  "stats": {
+    "startTime": "2026-11-07T02:52:28.290Z",
+    "duration": 16735.437,
+    "expected": 18,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "projects": [
+    "chrome-desktop",
+    "firefox-desktop",
+    "webkit-desktop",
+    "iphone-webkit",
+    "android-chromium",
+    "ipad-webkit"
+  ]
+}
