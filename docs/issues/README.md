@@ -1,5 +1,23 @@
 # KIKU 未完了Issue一覧
 
+## 8テラス共同道案内Mock（2026-11-08）
+
+既存#1〜#20と重複しないことを確認して登録。P0を実装し、P1/P2は実際の評価後まで開発しません。[操作・検証記録](../8terrace-mock.md)。
+
+| 優先度 | GitHub Issue | ローカル本文 | 状態 |
+| --- | --- | --- | --- |
+| P0 | [#21 共同道案内の最小デモ](https://github.com/TannaiTomoya/KIKU-app/issues/21) | [本文](021-8terrace-mock.md) | 公開済み、実機確認は未実施 |
+| P0 | [#22 スマホ操作困難への対応](https://github.com/TannaiTomoya/KIKU-app/issues/22) | [本文](022-8terrace-phone-ux.md) | 公開済み、実機確認は未実施 |
+| P1 | [#23 受付職員によるMock評価](https://github.com/TannaiTomoya/KIKU-app/issues/23) | [本文](023-8terrace-validation.md) | 面談未実施・未完了。質問を1問に絞り、共有URLを開くまでの手順を検証項目に追加 |
+| P2 | [#24 別端末間の同期](https://github.com/TannaiTomoya/KIKU-app/issues/24) | [本文](024-8terrace-realtime-future.md) | 登録のみ、#23の検証後に判断 |
+| P2 | [#25 位置共有・電話自動化の調査](https://github.com/TannaiTomoya/KIKU-app/issues/25) | [本文](025-8terrace-location-phone-research.md) | 調査Issue登録のみ |
+| P0 | [#26 実際の地図で位置関係を示す](https://github.com/TannaiTomoya/KIKU-app/issues/26) | [記録](../8terrace-mock.md) | 公開済み・未コミット。国道4号のピン位置は要確認 |
+| P0 | [#27 選択前後の違いを一目で分かるようにする](https://github.com/TannaiTomoya/KIKU-app/issues/27) | [記録](../8terrace-mock.md) | 公開済み・未コミット |
+| P1 | [#28 「できること」の表示と質問の1問化](https://github.com/TannaiTomoya/KIKU-app/issues/28) | [記録](../8terrace-mock.md) | 公開済み・未コミット（上部説明と質問は#29で再構成） |
+| P0 | [#29 体験を先に：スマホのタブ切り替えと説明の短縮](https://github.com/TannaiTomoya/KIKU-app/issues/29) | [記録](../8terrace-mock.md) | 公開済み・未コミット |
+
+## KIKU本体の既存課題
+
 **最新の優先順位は[UX改善ロードマップ](../ux-roadmap.md)を参照。** #9をP0へ、新規#12・#14・#13をP0、新規#15・#16と既存#5・#6・#7・#10・#11をP1として再整理した。以下は過去の監査・対応時点の記録を含む。
 
 2026-11-07にGitHub登録済み。修正を進め、#1〜#4を対応済みとしました。#5は実装済み・実機確認待ち、#6は実機／15分通し確認待ちです。[検証結果](../verification-2026-11-07.md)を参照してください。

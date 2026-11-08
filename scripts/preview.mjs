@@ -10,6 +10,7 @@ const mime = {
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json',
   '.svg': 'image/svg+xml',
+  '.png': 'image/png',
   '.ico': 'image/x-icon',
   '.woff2': 'font/woff2',
 };
@@ -22,9 +23,18 @@ const server = createServer(async (request, response) => {
       response.end();
       return;
     }
-    const data = await readFile(file);
+    // Next's static export writes nested routes as e.g. demo/8terrace.html.
+    let servedFile = file;
+    let data;
+    try {
+      data = await readFile(servedFile);
+    } catch (error) {
+      if (extname(file) || !['ENOENT', 'EISDIR'].includes(error.code)) throw error;
+      servedFile = file + '.html';
+      data = await readFile(servedFile);
+    }
     response.writeHead(200, {
-      'Content-Type': mime[extname(file)] || 'application/octet-stream',
+      'Content-Type': mime[extname(servedFile)] || 'application/octet-stream',
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'no-referrer',

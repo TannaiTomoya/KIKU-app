@@ -1,0 +1,34 @@
+{
+  "date": "2026-11-08",
+  "url": "https://kiku-interview-companion.tomobou5912.workers.dev/demo/8terrace",
+  "version": "e45c06b1-f0dd-495d-b2e9-4c5cb868665a",
+  "deploy": "success",
+  "initialProductionRun": {
+    "startTime": "2026-11-08T04:14:41.361Z",
+    "duration": 41263.674,
+    "expected": 35,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  },
+  "fix": "Add autoComplete=off to all three optional note textareas. No storage/network behavior or test expectations changed.",
+  "localNotesAfterFix": {
+    "startTime": "2026-11-08T04:17:36.354Z",
+    "duration": 8374.922999999999,
+    "expected": 6,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "productionNotesAfterFix": {
+    "startTime": "2026-11-08T04:18:27.298Z",
+    "duration": 11222.907,
+    "expected": 6,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "unresolvedFailures": 0,
+  "physicalDeviceValidation": "not performed",
+  "sourcePushed": false
+}
