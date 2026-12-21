@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button, Modal } from './ui.js';
 import { SyncQR } from './SyncQR.js';
+import { CameraLink } from './CameraLink.js';
+import { redeemPair } from '../lib/pair.js';
 import { isRealSession, formatDate, STORAGE_KEY } from '../lib/session.js';
 import { disconnect, newKey, synchronize } from '../lib/sync.js';
 
@@ -20,6 +22,7 @@ export function useSync({
   paused,
 }) {
   const [open, setOpen] = useState(false);
+  const [arrival, setArrival] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [warning, setWarning] = useState('');
@@ -34,7 +37,7 @@ export function useSync({
   async function run(options = {}, unlink = false) {
     if (running.current || blocked.current || lockedRef.current || dirtyRef.current) return false;
     let snapshot = dataRef.current;
-    if (!snapshot.sync && !options.key) return false;
+    if (!snapshot.sync && !options.key && !options.invite) return false;
     const current = () =>
       !blocked.current &&
       !lockedRef.current &&
@@ -46,6 +49,12 @@ export function useSync({
     setError('');
     try {
       if (!current()) throw Error('保存内容が変わりました。再読み込みしてからお試しください。');
+      if (options.invite) {
+        if (snapshot.sync) throw Error('この端末にはすでに同期の設定があります。');
+        const key = await redeemPair(options.invite, current);
+        if (!current()) throw Error('保存内容が変わったため、接続を中止しました。');
+        options = { key, include: [] };
+      }
       const plan = await synchronize(snapshot, options, current, (staged) => {
         if (JSON.stringify(staged) === JSON.stringify(snapshot)) return current();
         if (!current() || !commit(staged, { transactional: true })) return false;
@@ -76,6 +85,7 @@ export function useSync({
       );
       setPending(false);
       if (proceed) {
+        setArrival('');
         setOpen(false);
         setNotice('この端末の同期を解除しました');
         setWarning('');
@@ -105,6 +115,32 @@ export function useSync({
   latest.current = run;
   const connected = Boolean(data.sync);
   useEffect(() => {
+    if (!ready) return;
+    const receive = () => {
+      if (document.hidden || document.prerendering || window.top !== window) return;
+      const invite = window.takeKikuPair?.();
+      if (!invite || lockedRef.current || dirtyRef.current || blocked.current) return;
+      if (dataRef.current.sync) {
+        setArrival('existing');
+        setOpen(true);
+        return;
+      }
+      if (running.current) return;
+      setArrival('receiving');
+      setOpen(true);
+      latest.current({ invite }).then((ok) => setArrival(ok ? 'done' : 'failed'));
+    };
+    receive();
+    document.addEventListener('visibilitychange', receive);
+    document.addEventListener('prerenderingchange', receive);
+    window.addEventListener('kiku-pair', receive);
+    return () => {
+      document.removeEventListener('visibilitychange', receive);
+      document.removeEventListener('prerenderingchange', receive);
+      window.removeEventListener('kiku-pair', receive);
+    };
+  }, [ready, dataRef, lockedRef, dirtyRef]);
+  useEffect(() => {
     if (!connected || !ready || paused || accepted.current === data) return;
     setPending(true);
     const timer = setTimeout(() => latest.current(), 1500);
@@ -133,7 +169,22 @@ export function useSync({
         : pending || !stamp
           ? '同期待ち'
           : '同期済み';
-  return { open, setOpen, busy, error, setError, run, status, stamp, warning, setWarning };
+  return {
+    open,
+    setOpen: (value) => {
+      if (!value) setArrival('');
+      setOpen(value);
+    },
+    arrival,
+    busy,
+    error,
+    setError,
+    run,
+    status,
+    stamp,
+    warning,
+    setWarning,
+  };
 }
 
 export function SyncPanel({ data, controller }) {
@@ -173,10 +224,16 @@ export function SyncPanel({ data, controller }) {
     setQR(null);
     if (ok) setPaired(true);
   }
-  if (qr === 'connecting')
+  if (qr === 'connecting' || controller.arrival === 'receiving')
     return (
       <Modal title="端末間の同期" onClose={close}>
         <p role="status">QRコードを読み取りました。同期先に接続しています…</p>
+      </Modal>
+    );
+  if (qr === 'camera' && sync)
+    return (
+      <Modal title="端末間の同期" onClose={close}>
+        <CameraLink syncKey={sync.key} onBack={() => setQR(null)} />
       </Modal>
     );
   if ((qr === 'display' && sync) || (qr === 'scan' && !sync))
@@ -225,6 +282,11 @@ export function SyncPanel({ data, controller }) {
   return (
     <Modal title="端末間の同期" onClose={close}>
       <div className="sync-panel">
+        {controller.arrival === 'existing' && (
+          <p role="alert" className="qr-caution">
+            この端末はすでに同期中です。現在の接続先を維持し、QRコードは使用しませんでした。
+          </p>
+        )}
         {error && (
           <p role="alert" className="sync-error">
             {error}
@@ -232,9 +294,14 @@ export function SyncPanel({ data, controller }) {
         )}
         {sync ? (
           <>
-            {paired && (
+            {(paired || controller.arrival === 'done') && (
               <p className="qr-success" role="status">
                 QRコードで接続しました。
+              </p>
+            )}
+            {controller.arrival === 'done' && (
+              <p>
+                この端末の既存の面談は送っていません。これから始める面談は接続先と同期します。ご自身のPCからの接続でない場合は、面談を始める前に同期を解除してください。
               </p>
             )}
             <strong>
@@ -243,12 +310,27 @@ export function SyncPanel({ data, controller }) {
             <p>
               同じキーの端末と、アプリを開いたときや編集後に同期します。切り替える前に「同期済み」を確認してください。
             </p>
-            <Button icon="qr" disabled={busy} onClick={() => openQR('display')}>
-              同期用QRコードを表示
-            </Button>
+            <div className="qr-start">
+              <strong>スマホの標準カメラで接続</strong>
+              <p>
+                スマホで事前にKIKU 2を開く必要はありません。自分の端末だけで読み取ってください。
+              </p>
+              <Button icon="qr" disabled={busy} onClick={() => openQR('camera')}>
+                標準カメラ用QRコードを表示
+              </Button>
+            </div>
             <Button variant="secondary" disabled={busy} onClick={() => run()}>
               今すぐ同期
             </Button>
+            <button
+              type="button"
+              className="text-button"
+              aria-label="同期用QRコードを表示"
+              disabled={busy}
+              onClick={() => openQR('display')}
+            >
+              KIKU 2内のカメラ用に同期用QRコードを表示
+            </button>
             <button type="button" className="text-button" onClick={() => setShow(!show)}>
               {show ? 'キーを隠す' : '別の端末用に同期キーを表示'}
             </button>
@@ -266,7 +348,7 @@ export function SyncPanel({ data, controller }) {
               </Button>
             </div>
             <p>
-              初めての方はPCで同期キーを作り、同期開始後に「同期用QRコードを表示」を押してください。
+              初めての方はPCで同期キーを作り、同期開始後に「標準カメラ用QRコードを表示」を押すと、スマホの標準カメラから接続できます。
             </p>
             <div className="sync-choice">
               {[false, true].map((mode) => (

@@ -2223,3 +2223,15 @@ button.storage-status:hover {
     display: none !important;
   }
 }
+.camera-link .pair-timer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--rust);
+}
+.camera-link canvas {
+  width: min(100%, 285px) !important;
+}

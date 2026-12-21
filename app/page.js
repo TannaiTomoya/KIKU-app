@@ -492,7 +492,9 @@ export default function Home() {
           </footer>
         </main>
       </div>
-      {cloud.open && !locked && <SyncPanel controller={cloud} data={data} />}
+      {cloud.open && !locked && (
+        <SyncPanel key={cloud.arrival || 'manual'} controller={cloud} data={data} />
+      )}
       {notice && (
         <div className="toast" role="status">
           <Icon name="check" size={18} />

@@ -9,7 +9,7 @@
     "preview": "node scripts/preview.mjs",
     "test": "node --test tests/*.test.js",
     "test:e2e": "playwright test",
-    "test:guards": "node scripts/check-guards.mjs && node scripts/check-local-guards.mjs && node scripts/check-sync-api.mjs && node scripts/check-sync-qr.mjs",
+    "test:guards": "node scripts/check-guards.mjs && node scripts/check-local-guards.mjs && node scripts/check-sync-api.mjs && node scripts/check-sync-qr.mjs && node scripts/check-pair-api.mjs",
     "test:compat": "playwright test --config=playwright.compat.config.js"
   },
   "dependencies": {
