@@ -16,6 +16,8 @@ async function start(page) {
 }
 
 test('自由に設定した一問と根拠を見比べ、確認後だけ次の面談へ引き継ぐ', async ({ page }) => {
+  // CIのデスクトップWebKitでは、2回の面談準備と比較を通した操作に45秒以上かかる。
+  if (test.info().project.name === 'webkit-desktop') test.setTimeout(90_000);
   const opening = '前回の搬入で、最初に何をしましたか？';
   const next = '鍵を借りたとき、誰に声をかけましたか？';
   const hypothesis = page.getByLabel('面談前の仮説', { exact: true });
