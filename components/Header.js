@@ -7,7 +7,7 @@ const tabs = [
   ['compare', 'compare', '面談を比較'],
 ];
 
-export default function Header({ tab, count, navigate, help, status, error }) {
+export default function Header({ tab, count, navigate, help, status, error, sync, syncDisabled }) {
   return (
     <header className="sidebar">
       <div className="header-inner">
@@ -29,10 +29,15 @@ export default function Header({ tab, count, navigate, help, status, error }) {
           ))}
         </nav>
         <div className="header-side">
-          <span className={error ? 'storage-status error' : 'storage-status'}>
-            <Icon name={error ? 'help' : 'lock'} size={15} />
+          <button
+            onClick={sync}
+            disabled={syncDisabled}
+            aria-label="端末間の同期"
+            className={error ? 'storage-status error' : 'storage-status'}
+          >
+            <Icon name={error ? 'help' : 'sync'} size={15} />
             {status}
-          </span>
+          </button>
           <button onClick={help} className="guide-button" aria-label="KIKU の使い方">
             <Icon name="help" size={19} />
             <span>使い方</span>

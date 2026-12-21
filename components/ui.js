@@ -2,6 +2,7 @@
 import { useEffect, useRef, useId } from 'react';
 
 const paths = {
+  sync: <path d="M20 10a8 8 0 0 0-14-4L3 9m0 0V4m0 5h5m-4 5a8 8 0 0 0 14 4l3-3m0 0v5m0-5h-5" />,
   pen: <path d="M14 5l5 5M4 15 16 3a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20l-6 1Z" />,
   user: (
     <>
@@ -212,7 +213,10 @@ export function Modal({ title, children, onClose }) {
       ref={ref}
       className="modal"
       aria-labelledby={titleId}
-      onCancel={onClose}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
       onClick={(e) => {
         if (e.target === ref.current) onClose();
       }}

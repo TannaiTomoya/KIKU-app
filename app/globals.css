@@ -2060,3 +2060,94 @@ nav small {
 .main-question {
   text-wrap: balance;
 }
+
+button.storage-status {
+  color: var(--rust);
+  min-height: 42px;
+  font-weight: 650;
+}
+button.storage-status:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.sync-panel {
+  display: grid;
+  gap: 16px;
+  line-break: strict;
+}
+.sync-panel label {
+  display: grid;
+  gap: 5px;
+  font-weight: 600;
+}
+.sync-panel input:not([type='checkbox']) {
+  width: 100%;
+  font:
+    16px/1.6 ui-monospace,
+    monospace;
+}
+.sync-secret,
+.sync-list {
+  display: grid;
+  gap: 12px;
+  border-radius: 12px;
+  background: var(--soft);
+  padding: 16px;
+}
+.sync-secret p {
+  font-size: 13px;
+}
+.sync-choice {
+  display: flex;
+  gap: 6px;
+  background: var(--soft);
+  padding: 4px;
+  border-radius: 12px;
+}
+.sync-choice button {
+  flex: 1;
+  min-height: 44px;
+  font-weight: 700;
+  border-radius: 9px;
+}
+.sync-choice button[aria-pressed='true'] {
+  color: var(--rust);
+  background: white;
+  box-shadow: 0 1px 6px #24201412;
+}
+.sync-panel .text-button {
+  min-height: 40px;
+  justify-content: center;
+  color: var(--rust);
+}
+.sync-panel .sync-error {
+  color: var(--danger);
+  font-weight: 600;
+}
+.sync-list {
+  max-height: 210px;
+  overflow: auto;
+}
+.sync-list label,
+.sync-panel .sync-kept {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  cursor: pointer;
+  font-size: 13px;
+  min-height: 44px;
+}
+.sync-list label span {
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.sync-list input,
+.sync-kept input {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--rust);
+}

@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPracticeSession } from '../lib/practice.js';
 import Header from '../components/Header.js';
+import { SyncPanel, useSync } from '../components/Sync.js';
 import { Records, Compare } from '../components/Library.js';
 import Preparation from '../components/Preparation.js';
 import Interview from '../components/Interview.js';
@@ -139,6 +140,18 @@ export default function Home() {
       return false;
     }
   }
+  const cloud = useSync({
+    data,
+    dataRef,
+    lockedRef,
+    savedRaw,
+    dirtyRef,
+    ready,
+    commit,
+    setActiveId,
+    setNotice,
+    paused: Boolean(modal) || locked || Boolean(saveError),
+  });
   const session = data.sessions.find((s) => s.id === activeId);
   const screen = session?.phase || 'preparation';
   function updateSession(next) {
@@ -225,6 +238,20 @@ export default function Home() {
           stopForConflict();
           return;
         }
+        if (modal.type === 'deleteAll' && dataRef.current.sync) {
+          const sync = dataRef.current.sync;
+          if (
+            !commit(
+              { ...emptyStore(), sync: { ...sync, removed: sync.ids } },
+              { transactional: true },
+            )
+          )
+            return;
+          setActiveId(null);
+          setModal(null);
+          setNotice('この端末から削除しました。同期の完了をご確認ください。');
+          return;
+        }
         clearStore(window.localStorage);
         savedRaw.current = null;
         const next = emptyStore();
@@ -255,9 +282,11 @@ export default function Home() {
         tab={tab}
         count={data.sessions.length}
         navigate={openHome}
+        sync={() => cloud.setOpen(true)}
+        syncDisabled={!ready || locked || !!saveError}
         help={() => setModal({ type: 'guide' })}
-        status={!ready ? '読み込み中' : saveError ? '保存を確認してください' : 'このブラウザに保存'}
-        error={!!saveError}
+        status={!ready ? '読み込み中' : saveError ? '保存を確認' : cloud.status}
+        error={!!saveError || !!cloud.error || !!cloud.warning}
       />
       <div className="main-shell">
         <main id="main-content">
@@ -302,7 +331,11 @@ export default function Home() {
                           try {
                             const raw = window.localStorage.getItem(STORAGE_KEY);
                             if (raw !== null)
-                              download(raw, 'KIKU-recovery.json', 'application/json');
+                              download(
+                                raw.replace(/K2\.[A-Za-z0-9_-]{43}/g, '[同期キー非表示]'),
+                                'KIKU-recovery.json',
+                                'application/json',
+                              );
                             else setNotice('保存データが見つかりません');
                           } catch {
                             setNotice('保存データを取り出せませんでした');
@@ -311,6 +344,9 @@ export default function Home() {
                       >
                         保存データを退避
                       </Button>
+                      <span>
+                        退避ファイルには面談本文が含まれます。同期キーは別に保管してください。
+                      </span>
                       <Button
                         variant="secondary small"
                         onClick={() => {
@@ -365,21 +401,37 @@ export default function Home() {
                 onPractice={startPractice}
                 onStart={() => {
                   const s = createSession(dataRef.current.preparation);
-                  commit({
-                    ...dataRef.current,
-                    activeSessionId: s.id,
-                    sessions: [s, ...dataRef.current.sessions],
-                    preparation: {
-                      ...defaultPreparation,
-                      category: s.category,
-                      topic: s.topic,
-                      audience: s.audience || '',
-                      customTopic:
-                        s.topic === 'custom' ? dataRef.current.preparation.customTopic || '' : '',
-                      duration: s.duration,
-                      difficulty: s.difficulty,
-                    },
-                  });
+                  if (
+                    !commit(
+                      {
+                        ...dataRef.current,
+                        ...(dataRef.current.sync
+                          ? {
+                              sync: {
+                                ...dataRef.current.sync,
+                                ids: [...dataRef.current.sync.ids, s.id],
+                              },
+                            }
+                          : {}),
+                        activeSessionId: s.id,
+                        sessions: [s, ...dataRef.current.sessions],
+                        preparation: {
+                          ...defaultPreparation,
+                          category: s.category,
+                          topic: s.topic,
+                          audience: s.audience || '',
+                          customTopic:
+                            s.topic === 'custom'
+                              ? dataRef.current.preparation.customTopic || ''
+                              : '',
+                          duration: s.duration,
+                          difficulty: s.difficulty,
+                        },
+                      },
+                      { transactional: true },
+                    )
+                  )
+                    return;
                   setActiveId(s.id);
                   setTab('prepare');
                   window.scrollTo(0, 0);
@@ -418,7 +470,10 @@ export default function Home() {
           <footer className="privacy-footer">
             <Icon name="shield" size={16} />
             <p>
-              入力内容はこのブラウザ内に保存されます。同じブラウザを使う人は記録の閲覧・変更・削除ができます。
+              {data.sync
+                ? '同期対象の面談は、同じキーの端末にも保存されます。'
+                : '入力内容はこのブラウザ内に保存されます。'}
+              同じブラウザを使う人は記録の閲覧・変更・削除ができます。
               <br />
               本人の許可なく個人情報を記録しないでください。大切な記録は Markdown
               で手元にも保存してください。
@@ -437,6 +492,7 @@ export default function Home() {
           </footer>
         </main>
       </div>
+      {cloud.open && !locked && <SyncPanel controller={cloud} data={data} />}
       {notice && (
         <div className="toast" role="status">
           <Icon name="check" size={18} />
@@ -573,8 +629,12 @@ export default function Home() {
               <p>
                 削除すると元に戻せません。
                 {modal.type === 'deleteOne'
-                  ? '必要な場合は、先に記録を開いて Markdown を保存してください。'
-                  : '面談記録と準備中の下書きがすべて削除されます。同じブラウザの KIKU 以外のデータは削除しません。'}
+                  ? data.sync?.ids.includes(modal.id)
+                    ? '同じキーの端末と同期先からも削除されます。'
+                    : '必要な場合は、先に記録を開いて Markdown を保存してください。'
+                  : data.sync && modal.type === 'deleteAll'
+                    ? 'この端末の全記録と下書きを削除します。同期対象の面談は同期先とほかの端末からも削除されます。'
+                    : '面談記録と準備中の下書きがすべて削除されます。同じブラウザの KIKU 以外のデータは削除しません。'}
               </p>
               <div className="modal-actions">
                 <Button variant="secondary" onClick={() => setModal(null)}>
