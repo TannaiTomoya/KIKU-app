@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import {
+  audienceLabel,
   categories,
   branches,
   helps,
@@ -100,11 +101,11 @@ export default function Interview({
     <>
       <div className="interview-top">
         <div>
-          <div className="eyebrow">LISTEN AT YOUR OWN PACE</div>
-          <h1>一つずつ、聞いてみましょう。</h1>
+          <div className="eyebrow">INTERVIEW</div>
+          <h1>面談中</h1>
           <p className="subtle">
-            {categories.find((c) => c.id === s.category).label}への面談{' '}
-            <span className="dot-separator">·</span> 全部聞けなくても大丈夫です。
+            {audienceLabel(s)} <span className="dot-separator">·</span>{' '}
+            {s.topicLabel || 'テーマ未設定'}
           </p>
         </div>
         <div
@@ -130,9 +131,10 @@ export default function Interview({
                 困ったとき
                 <Icon name={helpOpen ? 'close' : 'plus'} size={16} />
               </Button>
-              <p className="mobile-preferred">
-                {preferred.label}が気になったら：「{preferred.text}」
-              </p>
+              <Button variant="secondary" onClick={onFinish}>
+                ここで振り返る
+              </Button>
+
               {helpOpen && (
                 <div className="help-list">
                   {sortedHelp.map((h) => (
@@ -145,92 +147,6 @@ export default function Interview({
               )}
             </div>
           )}
-          <section className="card topic-switch">
-            <h2>今聞いている話題</h2>
-            <label className="select-label" htmlFor="active-topic">
-              記録する課題
-            </label>
-            <select
-              id="active-topic"
-              value={session.activeCandidateId || ''}
-              onChange={(e) =>
-                updateSession({ ...session, activeCandidateId: e.target.value || null })
-              }
-            >
-              <option value="">当初のテーマ：{session.topicLabel || '面談のテーマ'}</option>
-              {(session.issueCandidates || []).map((c) => (
-                <option key={c.id} value={c.id}>
-                  別の課題候補：{c.title}
-                </option>
-              ))}
-            </select>
-            <p className="subtle">課題候補は聞き手の整理です。元の仮説と回答は残ります。</p>
-            {!s.refused && (
-              <>
-                <Button
-                  variant="secondary"
-                  onClick={() => updateSession(addIssueCandidate(session, '直近の一事例'))}
-                >
-                  直近の一事例を一問ずつ聞く
-                </Button>
-                <Button
-                  variant="secondary"
-                  aria-expanded={candidateOpen}
-                  onClick={() => setCandidateOpen(!candidateOpen)}
-                >
-                  この話を別の課題として保存する
-                </Button>
-                {candidateOpen && (
-                  <div>
-                    <label className="select-label" htmlFor="candidate-title">
-                      新しい課題の短い名前
-                    </label>
-                    <input
-                      id="candidate-title"
-                      value={candidateTitle}
-                      onChange={(e) => setCandidateTitle(e.target.value)}
-                      placeholder="例：道案内"
-                    />
-                    <p className="subtle">
-                      これから聞く事例を別に記録します。すでに入力したメモは元の話題に残ります。
-                    </p>
-                    <Button
-                      disabled={!candidateTitle.trim()}
-                      onClick={() => {
-                        updateSession(addIssueCandidate(session, candidateTitle));
-                        setCandidateTitle('');
-                        setCandidateOpen(false);
-                      }}
-                    >
-                      別の課題を保存して聞き始める
-                    </Button>
-                    <Button variant="text" onClick={() => setCandidateOpen(false)}>
-                      キャンセル
-                    </Button>
-                  </div>
-                )}
-              </>
-            )}
-          </section>
-          <details className="question-details">
-            <summary>詳しく聞く（全7問）</summary>
-            <div className="question-nav">
-              {s.questions.map((item, i) => (
-                <button
-                  disabled={s.refused}
-                  key={i}
-                  className={`${i === s.currentQuestion ? 'active' : ''} ${item.state}`}
-                  onClick={() => onUpdate({ ...s, currentQuestion: i })}
-                  aria-label={`質問${i + 1} ${item.label} ${item.state === 'later' ? '後で聞く' : ''}`}
-                  aria-current={i === s.currentQuestion ? 'step' : undefined}
-                >
-                  <span>{item.state === 'done' ? <Icon name="check" size={14} /> : i + 1}</span>
-                  <small>{item.label}</small>
-                  {item.state === 'later' && <i aria-hidden="true" />}
-                </button>
-              ))}
-            </div>
-          </details>
           {s.refused ? (
             <div className="card refusal-card">
               <span className="large-icon">
@@ -297,7 +213,7 @@ export default function Interview({
                   placeholder="相手の言葉や、起きたことをそのまま。箇条書きでも大丈夫です。"
                   value={q.note}
                   onChange={(note) => updateQuestion({ note })}
-                  rows={6}
+                  rows={4}
                 />
                 <div className="question-footer">
                   <Button
@@ -460,6 +376,92 @@ export default function Interview({
                   </div>
                 ))}
               </section>
+              <section className="card topic-switch">
+                <h2>別の話題を掘り下げる</h2>
+                <label className="select-label" htmlFor="active-topic">
+                  記録する課題
+                </label>
+                <select
+                  id="active-topic"
+                  value={session.activeCandidateId || ''}
+                  onChange={(e) =>
+                    updateSession({ ...session, activeCandidateId: e.target.value || null })
+                  }
+                >
+                  <option value="">当初のテーマ：{session.topicLabel || '面談のテーマ'}</option>
+                  {(session.issueCandidates || []).map((c) => (
+                    <option key={c.id} value={c.id}>
+                      別の課題候補：{c.title}
+                    </option>
+                  ))}
+                </select>
+                <p className="subtle">課題候補は聞き手の整理です。元の仮説と回答は残ります。</p>
+                {!s.refused && (
+                  <>
+                    <Button
+                      variant="secondary"
+                      onClick={() => updateSession(addIssueCandidate(session, '直近の一事例'))}
+                    >
+                      直近の一事例を一問ずつ聞く
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      aria-expanded={candidateOpen}
+                      onClick={() => setCandidateOpen(!candidateOpen)}
+                    >
+                      この話を別の課題として保存する
+                    </Button>
+                    {candidateOpen && (
+                      <div>
+                        <label className="select-label" htmlFor="candidate-title">
+                          新しい課題の短い名前
+                        </label>
+                        <input
+                          id="candidate-title"
+                          value={candidateTitle}
+                          onChange={(e) => setCandidateTitle(e.target.value)}
+                          placeholder="例）引き継ぎの手順"
+                        />
+                        <p className="subtle">
+                          これから聞く事例を別に記録します。すでに入力したメモは元の話題に残ります。
+                        </p>
+                        <Button
+                          disabled={!candidateTitle.trim()}
+                          onClick={() => {
+                            updateSession(addIssueCandidate(session, candidateTitle));
+                            setCandidateTitle('');
+                            setCandidateOpen(false);
+                          }}
+                        >
+                          別の課題を保存して聞き始める
+                        </Button>
+                        <Button variant="text" onClick={() => setCandidateOpen(false)}>
+                          キャンセル
+                        </Button>
+                      </div>
+                    )}
+                  </>
+                )}
+              </section>
+              <details className="question-details">
+                <summary>詳しく聞く（全7問）</summary>
+                <div className="question-nav">
+                  {s.questions.map((item, i) => (
+                    <button
+                      disabled={s.refused}
+                      key={i}
+                      className={`${i === s.currentQuestion ? 'active' : ''} ${item.state}`}
+                      onClick={() => onUpdate({ ...s, currentQuestion: i })}
+                      aria-label={`質問${i + 1} ${item.label} ${item.state === 'later' ? '後で聞く' : ''}`}
+                      aria-current={i === s.currentQuestion ? 'step' : undefined}
+                    >
+                      <span>{item.state === 'done' ? <Icon name="check" size={14} /> : i + 1}</span>
+                      <small>{item.label}</small>
+                      {item.state === 'later' && <i aria-hidden="true" />}
+                    </button>
+                  ))}
+                </div>
+              </details>
               <section className="card referral-panel">
                 <button
                   className="expander"
@@ -518,6 +520,9 @@ export default function Interview({
         <aside className="interview-aside">
           {!s.refused && (
             <>
+              <Button variant="secondary finish-shortcut" icon="check" onClick={onFinish}>
+                ここで振り返る
+              </Button>
               <div className="gentle-card">
                 <div className="aside-title">
                   <Icon name="leaf" />

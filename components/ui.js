@@ -2,6 +2,62 @@
 import { useEffect, useRef, useId } from 'react';
 
 const paths = {
+  pen: <path d="M14 5l5 5M4 15 16 3a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20l-6 1Z" />,
+  user: (
+    <>
+      <circle cx="12" cy="7.5" r="4" />
+      <path d="M4 21v-2a8 6 0 1 1 16 0v2" />
+    </>
+  ),
+  briefcase: (
+    <>
+      <rect x="2" y="7" width="20" height="14" rx="2" />
+      <path d="M8 7V4q0-1 1-1h6q1 0 1 1v3M2 12q10 4 20 0M12 13v3" />
+    </>
+  ),
+  prepare: (
+    <>
+      <path d="M12 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7" />
+      <path d="m17 3 4 4-10 10-5 1 1-5z" />
+    </>
+  ),
+  compare: (
+    <>
+      <rect x="3" y="4" width="7" height="16" rx="1.4" />
+      <rect x="14" y="4" width="7" height="16" rx="1.4" />
+    </>
+  ),
+  play: (
+    <>
+      <circle cx="12" cy="12" r="9.4" />
+      <path d="m10 8 6 4-6 4Z" fill="currentColor" strokeWidth="1" />
+    </>
+  ),
+  chevron: <path d="m6 9 6 6 6-6" />,
+  idea: (
+    <>
+      <path d="M9 17c0-4-4-4-4-9a7 7 0 1 1 14 0c0 5-4 5-4 9zm1 4h4M12 17v-6m-2-2 2 2 2-2" />
+    </>
+  ),
+  search: (
+    <>
+      <circle cx="10" cy="10" r="7" />
+      <path d="m16 16 5 5" />
+    </>
+  ),
+  lock: (
+    <>
+      <rect x="4" y="10" width="16" height="11" rx="3" />
+      <path d="M7 10V7a5 5 0 1 1 10 0v3M12 14v3" />
+    </>
+  ),
+  note: (
+    <>
+      <rect x="5" y="3" width="15" height="18" rx="2" />
+      <path d="M3 7h4M3 12h4M3 17h4M11 8h5M11 12h4" />
+    </>
+  ),
+
   arrow: (
     <>
       <path d="M5 12h14M13 6l6 6-6 6" />

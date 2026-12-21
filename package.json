@@ -1,18 +1,16 @@
 {
   "name": "kiku-interview-companion",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev --hostname 127.0.0.1",
+    "dev": "next dev --hostname 127.0.0.1 --port 3211",
     "build": "next build",
     "preview": "node scripts/preview.mjs",
     "test": "node --test tests/*.test.js",
     "test:e2e": "playwright test",
-    "test:guards": "node scripts/check-guards.mjs",
-    "test:compat": "playwright test --config=playwright.compat.config.js",
-    "deploy": "npm run build && wrangler deploy",
-    "deploy:check": "wrangler deploy --dry-run"
+    "test:guards": "node scripts/check-guards.mjs && node scripts/check-local-guards.mjs",
+    "test:compat": "playwright test --config=playwright.compat.config.js"
   },
   "dependencies": {
     "next": "^16.0.0",

@@ -6,7 +6,7 @@ import { answerStateLabel } from '../lib/answer-states.js';
 import { questionText, uncertainQuestionHistory, legacyQuestionNotice } from '../lib/session.js';
 import { useState } from 'react';
 import {
-  categories,
+  audienceLabel,
   classifications,
   referrals,
   reactionTypes,
@@ -34,7 +34,7 @@ export default function Review({ session: s, onUpdate, onComplete, onExport, onC
   return (
     <>
       <div className="page-intro review-intro">
-        <div className="eyebrow">A LITTLE REFLECTION, A NEW PERSPECTIVE</div>
+        <div className="eyebrow">REVIEW</div>
         <h1>聞けたことを、次の発見へ。</h1>
         <p>予想と違う答えも、大切な成果です。書けるところだけ、残しておきましょう。</p>
       </div>
@@ -42,13 +42,43 @@ export default function Review({ session: s, onUpdate, onComplete, onExport, onC
         <div className="review-main">
           <section className="card review-section simple-review" aria-label="振り返りの3項目">
             <SectionTitle number="01" title="3つだけ、短く整理しましょう" />
-            <p className="subtle">空欄でも保存できます。分類や推測は自動で書き込みません。</p>
+            <p className="subtle">
+              空欄でも保存できます。まだ分からないことを、次の質問に変えてみましょう。
+            </p>
             {field('facts', 3, '分かった事実')}
             {field('unknown', 2, 'まだ確認できないこと')}
             {field('nextQuestion', 2, '次に聞く一問')}
+            {!s.refused && !s.review.nextQuestion.trim() && (
+              <details className="question-ideas">
+                <summary>次の質問に迷ったら</summary>
+                <p className="subtle">
+                  例文を選ぶと上の欄に入ります。面談の内容に合わせて書き換えられます。
+                </p>
+                {[
+                  ['具体的な行動', '前回は、まず何をしましたか？'],
+                  ['例外を探す', 'いつもと違う方法を選んだことはありますか？'],
+                  ['別の立場', 'そのとき、ほかの方はどう動きましたか？'],
+                ].map(([label, text]) => (
+                  <button key={label} onClick={() => setReview('nextQuestion', text)}>
+                    <strong>{label}</strong>
+                    {text}
+                    <Icon name="plus" size={16} />
+                  </button>
+                ))}
+              </details>
+            )}
           </section>
           <section className="card review-section">
-            <h2>仮説について、今の判断を残す</h2>
+            <SectionTitle number="02" title="仮説と根拠を見直しましょう" />
+            <div className="original-hypothesis">
+              <span className="small-tag">面談前の仮説 · 原文を保持</span>
+              <div className="subtle">テーマ　{s.topicLabel || '旧記録：テーマ未設定'}</div>
+              <p>{s.originalHypothesis || '未定（本人の仮説入力なし）'}</p>
+              <span className="subtle">
+                {audienceLabel(s)} · {s.duration}分{s.refused ? ' · 回答辞退により終了' : ''}
+              </span>
+            </div>
+
             <p className="subtle">聞き手の判断です。根拠が足りなければ判断保留を選べます。</p>
             <label className="select-label" htmlFor="hypothesis-decision">
               今回の判断
@@ -138,17 +168,6 @@ export default function Review({ session: s, onUpdate, onComplete, onExport, onC
           ))}
           <details className="review-details">
             <summary>詳しく整理する（任意）</summary>
-            <div className="original-hypothesis">
-              <span className="small-tag">面談前の仮説 · 原文を保持</span>
-              <div className="subtle">
-                調査テーマ（暫定）：{s.topicLabel || '旧記録：テーマ未設定'}
-              </div>
-              <p>{s.originalHypothesis || '未定（本人の仮説入力なし）'}</p>
-              <span className="subtle">
-                {categories.find((c) => c.id === s.category).label} · {s.duration}分
-                {s.refused ? ' · 回答辞退により終了' : ''}
-              </span>
-            </div>
             <section className="card review-section">
               <SectionTitle number="01" title="相手の経験を、そのまま残す" />
               <button

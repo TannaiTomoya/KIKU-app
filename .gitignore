@@ -8,3 +8,5 @@ playwright-report/
 .wrangler/
 .env*
 .dev.vars*
+.vercel/
+KIKU-2.zip

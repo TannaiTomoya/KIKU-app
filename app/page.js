@@ -1,6 +1,8 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPracticeSession } from '../lib/practice.js';
+import Header from '../components/Header.js';
+import { Records, Compare } from '../components/Library.js';
 import Preparation from '../components/Preparation.js';
 import Interview from '../components/Interview.js';
 import Review from '../components/Review.js';
@@ -13,6 +15,7 @@ import {
   deleteSession,
   emptyStore,
   formatDate,
+  followUpDraft,
   goToReview,
   readStore,
   toMarkdown,
@@ -34,7 +37,7 @@ export default function Home() {
   const dataRef = useRef(data);
   const [ready, setReady] = useState(false);
   const [activeId, setActiveId] = useState(null);
-  const [recordsOnly, setRecordsOnly] = useState(false);
+  const [tab, setTab] = useState('prepare');
   const [saveError, setSaveError] = useState('');
   const [locked, setLocked] = useState(false);
   const lockedRef = useRef(false);
@@ -43,11 +46,23 @@ export default function Home() {
   const [copyFallback, setCopyFallback] = useState('');
   const [externalChange, setExternalChange] = useState(false);
   const dirtyRef = useRef(false);
+  const savedRaw = useRef(null);
+  const stopForConflict = useCallback(() => {
+    lockedRef.current = true;
+    setLocked(true);
+    setExternalChange(true);
+    setModal((m) => (['reset', 'deleteAll', 'deleteOne', 'reuse'].includes(m?.type) ? null : m));
+    setSaveError(
+      '別のタブで保存データが変更されました。この画面の記録を書き出してから、最新データを読み込んでください。',
+    );
+  }, []);
 
   const load = useCallback((resume = true) => {
     let result;
     try {
-      result = readStore(window.localStorage);
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      savedRaw.current = raw;
+      result = readStore({ getItem: () => raw });
     } catch {
       result = {
         data: null,
@@ -77,14 +92,8 @@ export default function Home() {
   }, [load]);
   useEffect(() => {
     const handleStorage = (e) => {
-      if (e.key === STORAGE_KEY || e.key === null) {
-        lockedRef.current = true;
-        setLocked(true);
-        setExternalChange(true);
-        setSaveError(
-          '別のタブで保存データが変更されました。この画面の記録を書き出してから、最新データを読み込んでください。',
-        );
-      }
+      if (e.storageArea === window.localStorage && (e.key === STORAGE_KEY || e.key === null))
+        stopForConflict();
     };
     const beforeUnload = (e) => {
       if (dirtyRef.current) {
@@ -98,7 +107,7 @@ export default function Home() {
       window.removeEventListener('storage', handleStorage);
       window.removeEventListener('beforeunload', beforeUnload);
     };
-  }, []);
+  }, [stopForConflict]);
   useEffect(() => {
     if (!notice) return;
     const timer = setTimeout(() => setNotice(''), 3500);
@@ -113,7 +122,11 @@ export default function Home() {
       dirtyRef.current = true;
     }
     try {
-      writeStore(window.localStorage, next);
+      if (window.localStorage.getItem(STORAGE_KEY) !== savedRaw.current) {
+        stopForConflict();
+        return false;
+      }
+      savedRaw.current = writeStore(window.localStorage, next);
       dataRef.current = next;
       setData(next);
       setSaveError('');
@@ -147,7 +160,7 @@ export default function Home() {
     )
       return;
     setActiveId(next.id);
-    setRecordsOnly(false);
+    setTab('prepare');
     window.scrollTo(0, 0);
   }
   function finishInterview() {
@@ -157,11 +170,23 @@ export default function Home() {
       window.scrollTo(0, 0);
     }
   }
-  function openHome(records = false) {
-    if (ready && !lockedRef.current) commit({ ...dataRef.current, activeSessionId: null });
+  function openHome(destination = 'prepare') {
+    if (ready && !lockedRef.current && dataRef.current.activeSessionId !== null)
+      commit({ ...dataRef.current, activeSessionId: null });
     setActiveId(null);
-    setRecordsOnly(records);
+    setTab(destination);
     window.scrollTo(0, 0);
+  }
+  function openRecord(id) {
+    if (lockedRef.current || !dataRef.current.sessions.some((s) => s.id === id)) return;
+    commit({ ...dataRef.current, activeSessionId: id });
+    setActiveId(id);
+    setTab('prepare');
+    window.scrollTo(0, 0);
+  }
+  function reuseQuestion(record) {
+    const draft = followUpDraft(record);
+    if (draft) setModal({ type: 'reuse', draft });
   }
   function recoveryMarkdown() {
     const current = dataRef.current;
@@ -190,9 +215,18 @@ export default function Home() {
     }
   }
   function confirmDeletion() {
+    if (lockedRef.current && modal.type !== 'reset') {
+      setModal(null);
+      return;
+    }
     try {
       if (modal.type === 'deleteAll' || modal.type === 'reset') {
+        if (externalChange || window.localStorage.getItem(STORAGE_KEY) !== savedRaw.current) {
+          stopForConflict();
+          return;
+        }
         clearStore(window.localStorage);
+        savedRaw.current = null;
         const next = emptyStore();
         dataRef.current = next;
         setData(next);
@@ -217,78 +251,15 @@ export default function Home() {
       <a className="skip-link" href="#main-content">
         本文へ移動
       </a>
-      <aside className="sidebar">
-        <button className="brand" onClick={() => openHome()} aria-label="KIKU ホーム">
-          <span className="brand-symbol">
-            <Icon name="leaf" size={24} />
-          </span>
-          <span>
-            KIKU<span className="brand-subtitle">Interview Companion</span>
-          </span>
-        </button>
-        <div className="sidebar-main">
-          <div className="nav-label">MY WORKSPACE</div>
-          <nav aria-label="メインナビゲーション">
-            <button className={!recordsOnly ? 'active' : ''} onClick={() => openHome()}>
-              <Icon name="plus" />
-              面談を準備
-              <Icon name="back" className="nav-indicator" size={14} />
-            </button>
-            <button className={recordsOnly ? 'active' : ''} onClick={() => openHome(true)}>
-              <Icon name="book" />
-              面談の記録
-              {data.sessions.length > 0 && (
-                <span className="nav-count">{data.sessions.length}</span>
-              )}
-            </button>
-          </nav>
-          <div className="sidebar-quote">
-            <span>“</span>
-            <p>
-              いい問いは、
-              <br />
-              いい理解の
-              <br />
-              はじまり。
-            </p>
-            <div className="quote-line" />
-          </div>
-        </div>
-        <div className="sidebar-bottom">
-          <button onClick={() => setModal({ type: 'guide' })}>
-            <Icon name="help" size={18} />
-            KIKU の使い方
-          </button>
-          <div className="local-label">
-            <span className="green-dot" />
-            自分のペースで、ひとつずつ。
-          </div>
-          <span className="version-label">KIKU · PERSONAL EDITION</span>
-        </div>
-      </aside>
+      <Header
+        tab={tab}
+        count={data.sessions.length}
+        navigate={openHome}
+        help={() => setModal({ type: 'guide' })}
+        status={!ready ? '読み込み中' : saveError ? '保存を確認してください' : 'このブラウザに保存'}
+        error={!!saveError}
+      />
       <div className="main-shell">
-        <header className="topbar">
-          <div className="breadcrumb">
-            マイワークスペース<span>/</span>
-            <strong>
-              {screen === 'interview'
-                ? '面談中'
-                : screen === 'review'
-                  ? '面談の振り返り'
-                  : recordsOnly
-                    ? '面談の記録'
-                    : '新しい面談'}
-            </strong>
-          </div>
-          <span className={`storage-status ${saveError ? 'error' : ''}`}>
-            <Icon name={saveError ? 'help' : 'shield'} size={15} />
-            {!ready
-              ? '読み込み中'
-              : saveError
-                ? '保存を確認してください'
-                : 'このブラウザだけに保存'}
-          </span>
-        </header>
         <main id="main-content">
           {session?.mode === 'practice' && (
             <div className="practice-banner" role="status">
@@ -296,29 +267,6 @@ export default function Home() {
               <p>表示する回答例は架空です。実際の調査結果と区別して記録します。</p>
             </div>
           )}
-          <div className="stepper" aria-label="面談の流れ">
-            {[
-              ['preparation', '面談前'],
-              ['interview', '面談中'],
-              ['review', '振り返り'],
-            ].map(([id, label], i) => (
-              <div
-                key={id}
-                className={`step ${screen === id ? 'current' : ['preparation', 'interview', 'review'].indexOf(screen) > i ? 'past' : ''}`}
-                aria-current={screen === id ? 'step' : undefined}
-              >
-                <span className="step-circle">
-                  {['preparation', 'interview', 'review'].indexOf(screen) > i ? (
-                    <Icon name="check" size={13} />
-                  ) : (
-                    i + 1
-                  )}
-                </span>
-                <span>{label}</span>
-                {i < 2 && <span className="step-connector" />}
-              </div>
-            ))}
-          </div>
           {saveError && (
             <div className="error-banner" role="alert">
               <Icon name="help" />
@@ -394,7 +342,23 @@ export default function Home() {
             </div>
           )}
           <div className={locked ? 'locked-content' : ''} inert={locked ? true : undefined}>
-            {!session ? (
+            {!session && tab === 'compare' ? (
+              <Compare
+                sessions={data.sessions}
+                onOpen={openRecord}
+                onReuse={reuseQuestion}
+                onPrepare={() => openHome()}
+              />
+            ) : !session && tab === 'records' ? (
+              <Records
+                sessions={data.sessions}
+                onOpen={openRecord}
+                onDelete={(id) => setModal({ type: 'deleteOne', id })}
+                onReuse={reuseQuestion}
+                onPrepare={() => openHome()}
+                onCompare={() => openHome('compare')}
+              />
+            ) : !session ? (
               <Preparation
                 preparation={data.preparation}
                 onChange={(preparation) => commit({ ...dataRef.current, preparation })}
@@ -408,24 +372,18 @@ export default function Home() {
                     preparation: {
                       ...defaultPreparation,
                       category: s.category,
+                      topic: s.topic,
+                      audience: s.audience || '',
+                      customTopic:
+                        s.topic === 'custom' ? dataRef.current.preparation.customTopic || '' : '',
                       duration: s.duration,
                       difficulty: s.difficulty,
                     },
                   });
                   setActiveId(s.id);
-                  setRecordsOnly(false);
+                  setTab('prepare');
                   window.scrollTo(0, 0);
                 }}
-                sessions={data.sessions}
-                onOpen={(id) => {
-                  commit({ ...dataRef.current, activeSessionId: id });
-                  setActiveId(id);
-                  setRecordsOnly(false);
-                  window.scrollTo(0, 0);
-                }}
-                onDelete={(id) => setModal({ type: 'deleteOne', id })}
-                onDeleteAll={() => setModal({ type: 'deleteAll' })}
-                recordsOnly={recordsOnly}
                 storageReady={ready && !locked}
               />
             ) : screen === 'interview' ? (
@@ -448,7 +406,7 @@ export default function Home() {
                   const current = dataRef.current.sessions.find((s) => s.id === activeId);
                   if (updateSession({ ...current, status: 'completed' })) {
                     setNotice('振り返りを保存しました。おつかれさまでした。');
-                    openHome(true);
+                    openHome('records');
                   }
                 }}
                 onExport={exportSession}
@@ -460,12 +418,22 @@ export default function Home() {
           <footer className="privacy-footer">
             <Icon name="shield" size={16} />
             <p>
-              面談の入力内容は外部サーバーへ送信しません。同じブラウザを使う人には記録が見える可能性があります。
+              入力内容はこのブラウザ内に保存されます。同じブラウザを使う人は記録の閲覧・変更・削除ができます。
               <br />
               本人の許可なく個人情報を記録しないでください。大切な記録は Markdown
               で手元にも保存してください。
             </p>
-            <span>Made for thoughtful conversations.</span>
+            {!session && tab !== 'compare' && (
+              <Button
+                variant="text danger"
+                type="button"
+                disabled={!ready || locked}
+                icon="trash"
+                onClick={() => setModal({ type: 'deleteAll' })}
+              >
+                全記録を削除
+              </Button>
+            )}
           </footer>
         </main>
       </div>
@@ -478,19 +446,52 @@ export default function Home() {
       {modal && (
         <Modal
           title={
-            modal.type === 'guide'
-              ? 'KIKU の使い方'
-              : modal.type === 'copy'
-                ? 'Markdown をコピー'
-                : modal.type === 'reload'
-                  ? '未保存内容を破棄して読み込みますか？'
-                  : modal.type === 'deleteOne'
-                    ? 'この面談記録を削除しますか？'
-                    : 'KIKU の全記録を削除しますか？'
+            modal.type === 'reuse'
+              ? '次の面談を準備しますか？'
+              : modal.type === 'guide'
+                ? 'KIKU の使い方'
+                : modal.type === 'copy'
+                  ? 'Markdown をコピー'
+                  : modal.type === 'reload'
+                    ? '未保存内容を破棄して読み込みますか？'
+                    : modal.type === 'deleteOne'
+                      ? 'この面談記録を削除しますか？'
+                      : 'KIKU の全記録を削除しますか？'
           }
           onClose={() => setModal(null)}
         >
-          {modal.type === 'guide' ? (
+          {modal.type === 'reuse' ? (
+            <>
+              <blockquote>{modal.draft.opening}</blockquote>
+              <p>
+                準備中の下書きを、この面談の相手・テーマ・仮説と次の一問で置き換えます。更新後の仮説があればそちらを使います。前の回答は引き継ぎません。
+              </p>
+              <div className="modal-actions">
+                <Button variant="secondary" onClick={() => setModal(null)}>
+                  キャンセル
+                </Button>
+                <Button
+                  disabled={locked}
+                  onClick={() => {
+                    if (
+                      commit(
+                        { ...dataRef.current, activeSessionId: null, preparation: modal.draft },
+                        { transactional: true },
+                      )
+                    ) {
+                      setTab('prepare');
+                      setActiveId(null);
+                      window.scrollTo(0, 0);
+                      setNotice('次の一問を下書きに引き継ぎました');
+                    }
+                    setModal(null);
+                  }}
+                >
+                  下書きに反映
+                </Button>
+              </div>
+            </>
+          ) : modal.type === 'guide' ? (
             <div className="guide-content">
               <p>KIKU は、相手の経験を理解し、自分の仮説を更新するための面談の相棒です。</p>
               <ol>
@@ -504,6 +505,10 @@ export default function Home() {
                 <li>
                   <strong>振り返り：</strong>発言と解釈、言葉と行動を分け、矛盾する証拠も残します。
                 </li>
+                <li>
+                  <strong>面談を比較</strong>
+                  　練習を除く最大3件で発言と判断を照らし合わせます。「この質問で準備」で次の面談につなげます。
+                </li>
               </ol>
               <p>
                 全問の回答は不要です。「困っていない」も正常な成果です。回答を断られたら、その場で深掘りを止めましょう。
@@ -512,7 +517,7 @@ export default function Home() {
               <p className="subtle">
                 録音・撮影・音声認識・AI解析はありません。ブラウザのデータ削除やプライベートブラウズ終了で、記録が失われる場合があります。
               </p>
-              <Button onClick={() => setModal(null)}>準備を続ける</Button>
+              <Button onClick={() => setModal(null)}>使い方を閉じる</Button>
             </div>
           ) : modal.type === 'reload' ? (
             <>
