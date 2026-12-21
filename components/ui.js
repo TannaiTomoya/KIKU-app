@@ -2,6 +2,9 @@
 import { useEffect, useRef, useId } from 'react';
 
 const paths = {
+  qr: (
+    <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3v4m7-7v3m-3 4h3M6.5 6.5h.01m11 0h.01m-11 11h.01" />
+  ),
   sync: <path d="M20 10a8 8 0 0 0-14-4L3 9m0 0V4m0 5h5m-4 5a8 8 0 0 0 14 4l3-3m0 0v5m0-5h-5" />,
   pen: <path d="M14 5l5 5M4 15 16 3a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20l-6 1Z" />,
   user: (

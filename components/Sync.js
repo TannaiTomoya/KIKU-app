@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { Button, Modal } from './ui.js';
+import { SyncQR } from './SyncQR.js';
 import { isRealSession, formatDate, STORAGE_KEY } from '../lib/session.js';
 import { disconnect, newKey, synchronize } from '../lib/sync.js';
 
@@ -144,6 +145,8 @@ export function SyncPanel({ data, controller }) {
   const [kept, setKept] = useState(false);
   const [ids, setIds] = useState([]);
   const [unlink, setUnlink] = useState(false);
+  const [qr, setQR] = useState(null);
+  const [paired, setPaired] = useState(false);
   const sync = data.sync;
   const selectable = data.sessions.filter((s) => isRealSession(s) && !sync?.ids.includes(s.id));
   const close = () => {
@@ -153,6 +156,42 @@ export function SyncPanel({ data, controller }) {
     }
   };
   const secret = sync?.key || key;
+  const openQR = (mode) => {
+    setError('');
+    setShow(false);
+    setQR(mode);
+  };
+  // QR entry only connects. Never upload checked rows from another setup mode.
+  async function connectFromQR(scannedKey) {
+    if (sync || busy) return;
+    setQR('connecting');
+    setIds([]);
+    setKey('');
+    setKept(false);
+    setCopied(false);
+    const ok = await run({ key: scannedKey, include: [] });
+    setQR(null);
+    if (ok) setPaired(true);
+  }
+  if (qr === 'connecting')
+    return (
+      <Modal title="端末間の同期" onClose={close}>
+        <p role="status">QRコードを読み取りました。同期先に接続しています…</p>
+      </Modal>
+    );
+  if ((qr === 'display' && sync) || (qr === 'scan' && !sync))
+    return (
+      <Modal title="端末間の同期" onClose={close}>
+        <SyncQR
+          syncKey={sync?.key}
+          onBack={(reason) => {
+            setQR(null);
+            if (reason) setError(reason);
+          }}
+          onConnect={connectFromQR}
+        />
+      </Modal>
+    );
   const share = (
     <div className="sync-secret">
       <label>
@@ -186,15 +225,28 @@ export function SyncPanel({ data, controller }) {
   return (
     <Modal title="端末間の同期" onClose={close}>
       <div className="sync-panel">
+        {error && (
+          <p role="alert" className="sync-error">
+            {error}
+          </p>
+        )}
         {sync ? (
           <>
+            {paired && (
+              <p className="qr-success" role="status">
+                QRコードで接続しました。
+              </p>
+            )}
             <strong>
               同期対象 {sync.ids.length - sync.removed.length}件 {stamp && '・最終確認 ' + stamp}
             </strong>
             <p>
               同じキーの端末と、アプリを開いたときや編集後に同期します。切り替える前に「同期済み」を確認してください。
             </p>
-            <Button disabled={busy} onClick={() => run()}>
+            <Button icon="qr" disabled={busy} onClick={() => openQR('display')}>
+              同期用QRコードを表示
+            </Button>
+            <Button variant="secondary" disabled={busy} onClick={() => run()}>
               今すぐ同期
             </Button>
             <button type="button" className="text-button" onClick={() => setShow(!show)}>
@@ -204,8 +256,17 @@ export function SyncPanel({ data, controller }) {
           </>
         ) : (
           <>
+            <div className="qr-start">
+              <strong>設定済みのPCとつなぐ</strong>
+              <p>
+                自分のPCのコードだけを読み取ってください。読み取ると接続し、以後の新しい面談を自動で同期します。この端末にある面談は送りません。
+              </p>
+              <Button icon="qr" disabled={busy} onClick={() => openQR('scan')}>
+                QRコードを読み取る
+              </Button>
+            </div>
             <p>
-              自分のスマホとPCで同じ面談を開けます。先に片方でキーを作り、もう片方でそのキーを入力します。
+              初めての方はPCで同期キーを作り、同期開始後に「同期用QRコードを表示」を押してください。
             </p>
             <div className="sync-choice">
               {[false, true].map((mode) => (
@@ -296,11 +357,6 @@ export function SyncPanel({ data, controller }) {
               確認しました
             </Button>
           </div>
-        )}
-        {error && (
-          <p role="alert" className="sync-error">
-            {error}
-          </p>
         )}
         {(!sync || ids.length > 0) && (
           <Button
