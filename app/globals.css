@@ -1963,6 +1963,12 @@ nav small {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+.preparation-controls {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
 .preview-jump {
   display: none;
 }
@@ -2017,12 +2023,14 @@ nav small {
     font-size: 13px;
   }
 }
-@media (max-width: 760px) {
+@media (max-width: 940px) {
   .preview-jump {
     display: flex;
     margin: 12px 0 -7px;
     color: var(--rust);
   }
+}
+@media (max-width: 760px) {
   .hero p {
     font-feature-settings: 'palt';
   }

@@ -146,7 +146,7 @@ export default function Preparation({
   };
   const toggle = (key, value) => update({ [key]: value });
   return (
-    <>
+    <fieldset className="preparation-controls" disabled={!storageReady} aria-label="面談の準備">
       <div className="hero">
         <div>
           <div className="eyebrow">INTERVIEW SETUP</div>
@@ -387,6 +387,6 @@ export default function Preparation({
           <Practice onPractice={onPractice} disabled={!storageReady} />
         </aside>
       </form>
-    </>
+    </fieldset>
   );
 }

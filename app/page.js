@@ -247,7 +247,7 @@ export default function Home() {
     }
   }
   return (
-    <div className="app-shell">
+    <div className="app-shell" inert={!ready}>
       <a className="skip-link" href="#main-content">
         本文へ移動
       </a>
